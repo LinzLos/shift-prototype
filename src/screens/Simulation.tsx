@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import QueueSelector from '../components/QueueSelector'
 import Toast from '../components/Toast'
@@ -181,7 +181,7 @@ function ConditionCard({
   base: SimCondition[][]
   onRemove: () => void
   onUpdateProposed: (val: string) => void
-  onInvalidChange: (invalid: boolean) => void
+  onInvalidChange: (id: string, invalid: boolean) => void
 }) {
   const [editing, setEditing] = useState(false)
   const [editVal, setEditVal] = useState(condition.proposed)
@@ -192,9 +192,13 @@ function ConditionCard({
   const normalized = normalizeThreshold(condition.label, editVal)
   const rule = getRule(condition.label)!
 
+  // A card that goes away (removed, or its queue switched out) takes its flag with it.
+  useEffect(() => () => onInvalidChange(condition.id, false), [onInvalidChange, condition.id])
+
   function startEditing() {
     setEditVal(condition.proposed)
     setEditing(true)
+    onInvalidChange(condition.id, false)
   }
 
   // An invalid value stays in the field with its error, so Run can't use the old one unseen.
@@ -206,7 +210,7 @@ function ConditionCard({
 
   function cancel() {
     setEditing(false)
-    onInvalidChange(false)
+    onInvalidChange(condition.id, false)
   }
 
   return (
@@ -286,7 +290,7 @@ function ConditionCard({
                 value={editVal}
                 onChange={e => {
                   setEditVal(e.target.value)
-                  onInvalidChange(!normalizeThreshold(condition.label, e.target.value))
+                  onInvalidChange(condition.id, !normalizeThreshold(condition.label, e.target.value))
                 }}
                 onBlur={save}
                 onKeyDown={e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') cancel() }}
@@ -458,25 +462,24 @@ function AddConditionForm({
 // ─── Condition Builder Panel ──────────────────────────────────────────────────
 
 function ConditionBuilder({
-  conditions, phase, queue, base, urgentCount, onAdd, onRemove, onUpdateProposed, onRun, onReset,
+  conditions, phase, queue, base, urgentCount, hasInvalid, onAdd, onRemove, onUpdateProposed, onInvalidChange, onRun, onReset,
 }: {
   conditions: ConditionData[]
   phase: Phase
   queue: string
   base: SimCondition[][]
   urgentCount: number
+  hasInvalid: boolean
   onAdd: (c: ConditionData) => void
   onRemove: (id: string) => void
   onUpdateProposed: (id: string, val: string) => void
+  onInvalidChange: (id: string, invalid: boolean) => void
   onRun: () => void
   onReset: () => void
 }) {
   const navigate = useNavigate()
   const [addingNew, setAddingNew] = useState(false)
   const isRunning = phase === 'running'
-  // Conditions whose threshold field holds a value that isn't usable yet.
-  const [invalidIds, setInvalidIds] = useState<string[]>([])
-  const hasInvalid = conditions.some(c => invalidIds.includes(c.id))
   const canRun = conditions.length > 0 && !isRunning && !hasInvalid
 
   function handleAdd(c: ConditionData) {
@@ -567,7 +570,7 @@ function ConditionBuilder({
               base={base}
               onRemove={() => onRemove(c.id)}
               onUpdateProposed={val => onUpdateProposed(c.id, val)}
-              onInvalidChange={invalid => setInvalidIds(ids => invalid ? [...ids.filter(id => id !== c.id), c.id] : ids.filter(id => id !== c.id))}
+              onInvalidChange={onInvalidChange}
             />
           ))}
 
@@ -662,7 +665,7 @@ function ChangePill({ value, type }: { value: string; type: SimResult['rows'][nu
 // ─── Simulation Results Panel ─────────────────────────────────────────────────
 
 function SimulationResults({
-  phase, progress, conditionCount, queue, activeFmt, onModify, resultsKey, saved, applied, onSave, onShare, onApply, onSeeLoans, result,
+  phase, progress, conditionCount, queue, activeFmt, onModify, resultsKey, saved, applied, blocked, onSave, onShare, onApply, onSeeLoans, result,
 }: {
   phase: Phase
   progress: number
@@ -673,6 +676,7 @@ function SimulationResults({
   resultsKey: number
   saved: boolean
   applied: boolean
+  blocked: boolean   // a threshold field holds an invalid value
   onSave: () => void
   onShare: () => void
   onApply: () => void
@@ -952,33 +956,37 @@ function SimulationResults({
               <div style={{ display: 'flex', gap: 8 }}>
                 <button
                   onClick={onSave}
-                  disabled={saved}
+                  disabled={saved || blocked}
                   style={{
+                    opacity: blocked ? 0.5 : 1,
                     height: 34, padding: '0 16px', background: saved ? 'var(--brand-light)' : css.surface,
                     border: `1px solid ${saved ? 'var(--brand-mid)' : css.border}`, borderRadius: 6,
                     fontFamily: font.body, fontSize: 12, fontWeight: 600,
-                    color: saved ? 'var(--brand-dark)' : css.textSecondary, cursor: saved ? 'default' : 'pointer',
+                    color: saved ? 'var(--brand-dark)' : css.textSecondary, cursor: blocked ? 'not-allowed' : saved ? 'default' : 'pointer',
                   }}
                 >
                   {saved ? 'Saved ✓' : 'Save'}
                 </button>
                 <button
                   onClick={onShare}
+                  disabled={blocked}
                   style={{
+                    opacity: blocked ? 0.5 : 1,
                     height: 34, padding: '0 16px', background: css.surface,
                     border: `1px solid ${css.border}`, borderRadius: 6,
                     fontFamily: font.body, fontSize: 12, fontWeight: 600,
-                    color: css.textSecondary, cursor: 'pointer',
+                    color: css.textSecondary, cursor: blocked ? 'not-allowed' : 'pointer',
                   }}
                 >
                   Share
                 </button>
                 <button
                   onClick={onApply}
+                  disabled={blocked}
                   style={{
-                    height: 34, padding: '0 16px', background: css.brand, border: 'none',
+                    height: 34, padding: '0 16px', background: blocked ? 'var(--border-light)' : css.brand, border: 'none',
                     borderRadius: 6, fontFamily: font.body, fontSize: 12, fontWeight: 700,
-                    color: 'var(--text-inverse)', cursor: 'pointer',
+                    color: blocked ? css.textTertiary : 'var(--text-inverse)', cursor: blocked ? 'not-allowed' : 'pointer',
                   }}
                 >
                   Apply
@@ -1059,6 +1067,14 @@ export default function Simulation() {
     setTimeout(() => setToast(null), 4000)
   }
 
+  // Conditions whose threshold field holds a value that isn't usable yet. Run,
+  // Save, Share and Apply wait until it is fixed or cancelled.
+  const [invalidIds, setInvalidIds] = useState<string[]>([])
+  const hasInvalid = conditions.some((c) => invalidIds.includes(c.id))
+  const setConditionInvalid = useCallback((id: string, invalid: boolean) => {
+    setInvalidIds((ids) => (ids.includes(id) === invalid ? ids : invalid ? [...ids, id] : ids.filter((x) => x !== id)))
+  }, [])
+
   function handleSave() {
     patchScenario({ saved: true })
     showToast('Scenario saved to your drafts')
@@ -1137,9 +1153,11 @@ export default function Simulation() {
           queue={queue}
           base={base}
           urgentCount={metrics.urgent}
+          hasInvalid={hasInvalid}
           onAdd={addCondition}
           onRemove={removeCondition}
           onUpdateProposed={updateProposed}
+          onInvalidChange={setConditionInvalid}
           onRun={handleRun}
           onReset={handleReset}
         />
@@ -1153,6 +1171,7 @@ export default function Simulation() {
           resultsKey={resultsKey}
           saved={saved}
           applied={applied}
+          blocked={hasInvalid}
           onSave={handleSave}
           onShare={handleShare}
           onApply={handleApplyConditions}

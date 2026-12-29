@@ -1,6 +1,11 @@
 // Ranking engine. Every loan in a queue is scored against the shared rules
 // (rules.ts). Applying a scenario adds a step on top; Loans, Queue Monitor and
 // Simulation all pass the queue's applied steps, so they agree on the order.
+//
+// The model: a loan always keeps the points it earns under the original rules.
+// A changed threshold never takes points away; it adds a boost to the loans
+// that meet the new threshold. So a loan outside a proposed rule can never
+// move up, and applying the original value again does not undo an earlier step.
 
 import { getLoans, type Loan } from './queues'
 import { RULES, formatThreshold, getRule, matches, parseThreshold, type Rule } from './rules'
@@ -75,7 +80,8 @@ function score(loan: Loan, steps: SimCondition[][]): number {
       from = to
     }
   }
-  return total
+  // Rounded so that equal scores compare as equal and fall through to the tiebreak.
+  return Math.round(total * 1e6) / 1e6
 }
 
 /** Every loan in the queue in priority order, with applied scenarios counted. */
