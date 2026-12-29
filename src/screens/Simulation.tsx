@@ -173,7 +173,7 @@ function ThresholdError({ label }: { label: string }) {
 }
 
 function ConditionCard({
-  condition, index, queue, base, onRemove, onUpdateProposed,
+  condition, index, queue, base, onRemove, onUpdateProposed, onInvalidChange,
 }: {
   condition: ConditionData
   index: number
@@ -181,6 +181,7 @@ function ConditionCard({
   base: SimCondition[][]
   onRemove: () => void
   onUpdateProposed: (val: string) => void
+  onInvalidChange: (invalid: boolean) => void
 }) {
   const [editing, setEditing] = useState(false)
   const [editVal, setEditVal] = useState(condition.proposed)
@@ -196,10 +197,16 @@ function ConditionCard({
     setEditing(true)
   }
 
-  // Leaving the field with an invalid value keeps the last valid one.
+  // An invalid value stays in the field with its error, so Run can't use the old one unseen.
   function save() {
+    if (!normalized) return
     setEditing(false)
-    if (normalized) onUpdateProposed(normalized)
+    onUpdateProposed(normalized)
+  }
+
+  function cancel() {
+    setEditing(false)
+    onInvalidChange(false)
   }
 
   return (
@@ -277,9 +284,12 @@ function ConditionCard({
               <input
                 ref={inputRef}
                 value={editVal}
-                onChange={e => setEditVal(e.target.value)}
+                onChange={e => {
+                  setEditVal(e.target.value)
+                  onInvalidChange(!normalizeThreshold(condition.label, e.target.value))
+                }}
                 onBlur={save}
-                onKeyDown={e => { if (e.key === 'Enter' && normalized) save(); if (e.key === 'Escape') setEditing(false) }}
+                onKeyDown={e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') cancel() }}
                 aria-label={`Proposed ${condition.label} threshold`}
                 aria-invalid={!normalized}
                 style={{
@@ -464,7 +474,10 @@ function ConditionBuilder({
   const navigate = useNavigate()
   const [addingNew, setAddingNew] = useState(false)
   const isRunning = phase === 'running'
-  const canRun = conditions.length > 0 && !isRunning
+  // Conditions whose threshold field holds a value that isn't usable yet.
+  const [invalidIds, setInvalidIds] = useState<string[]>([])
+  const hasInvalid = conditions.some(c => invalidIds.includes(c.id))
+  const canRun = conditions.length > 0 && !isRunning && !hasInvalid
 
   function handleAdd(c: ConditionData) {
     onAdd(c)
@@ -554,6 +567,7 @@ function ConditionBuilder({
               base={base}
               onRemove={() => onRemove(c.id)}
               onUpdateProposed={val => onUpdateProposed(c.id, val)}
+              onInvalidChange={invalid => setInvalidIds(ids => invalid ? [...ids.filter(id => id !== c.id), c.id] : ids.filter(id => id !== c.id))}
             />
           ))}
 
