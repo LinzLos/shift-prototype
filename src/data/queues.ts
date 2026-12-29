@@ -716,26 +716,44 @@ function queuePrefix(title: string) {
   return title.slice(0, 2).toUpperCase()
 }
 
+// Every loan is generated once per queue, then reused by all screens.
+const loanCache = new Map<string, Loan[]>()
+
 /**
- * Deterministic loan pool for a queue's drill-down. The first `urgent` loans
- * land within 5 days of closing so the count matches the queue's alert exactly.
+ * Every active loan in a queue, generated deterministically. The first `urgent`
+ * loans land within 5 days of closing so the count matches the queue's alert.
  */
 export function getLoans(title: string): Loan[] {
+  const cached = loanCache.get(title)
+  if (cached) return cached
+  const loans = generateLoans(title)
+  loanCache.set(title, loans)
+  return loans
+}
+
+function borrowerName(i: number) {
+  const count = BORROWERS.length
+  if (i < count) return BORROWERS[i]
+  const first = BORROWERS[i % count].split(' ')[0]
+  const last = BORROWERS[(i + Math.floor(i / count)) % count].split(' ')[1]
+  return `${first} ${last}`
+}
+
+function generateLoans(title: string): Loan[] {
   const m = getMetrics(title)
   const workloads = getWorkloads(title)
   const prefix = queuePrefix(title)
   const h = poolHash(title)
-  const urgent = Math.min(m.urgent, BORROWERS.length - 8)
-  const total = Math.min(BORROWERS.length, Math.max(urgent + 16, 30))
-  return BORROWERS.slice(0, total).map((borrower, i) => {
-    const daysToClose = i < urgent ? (i % 5) + 1 : (((i + h) * 7) % 26) + 6
+  const urgent = m.urgent
+  return Array.from({ length: m.active }, (_, i) => {
+    const daysToClose = i < urgent ? (i % 5) + 1 : (((i + h) * 7) % 40) + 6
     const amount = 215000 + (((i + h) * 41737) % 540000)
     const stage = i < urgent
       ? (i % 2 === 0 ? 'Clear to Close' : 'Final Review')
       : LOAN_STAGES[((i + h) * 3) % LOAN_STAGES.length]
     return {
       id: `${prefix}-${4800 + ((h % 90) * 10) + i * 13}`,
-      borrower,
+      borrower: borrowerName(i),
       daysToClose,
       amount: Math.round(amount / 1000) * 1000,
       stage,

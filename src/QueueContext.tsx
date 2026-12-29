@@ -1,5 +1,5 @@
 import { createContext, useContext, useState } from 'react'
-import type { ConditionData } from './data/simulation'
+import type { ConditionData, SimCondition } from './data/simulation'
 
 type MonitorPrefs = { activeTab: string; customLabel: string | null }
 
@@ -38,6 +38,10 @@ type QueueContextType = {
   // monitorPrefs: a drill-down out of Simulation must not lose the scenario.
   simScenarios: Record<string, SimScenario>
   setSimScenario: (queue: string, scenario: SimScenario) => void
+  // Scenarios applied to each queue this session, oldest first. Loans, Queue
+  // Monitor and Simulation rank with these on top of the original rules.
+  appliedRules: Record<string, SimCondition[][]>
+  applyRules: (queue: string, conditions: SimCondition[]) => void
 }
 
 const QueueContext = createContext<QueueContextType>({
@@ -51,6 +55,8 @@ const QueueContext = createContext<QueueContextType>({
   setMonitorPrefs: () => {},
   simScenarios: {},
   setSimScenario: () => {},
+  appliedRules: {},
+  applyRules: () => {},
 })
 
 /** Names transferred INTO `queue` this session, per the ledger. */
@@ -66,6 +72,7 @@ export function QueueProvider({ children }: { children: React.ReactNode }) {
   const [reassignments, setReassignments] = useState<Record<string, string>>({})
   const [monitorPrefs, setMonitorPrefsState] = useState<Record<string, MonitorPrefs>>({})
   const [simScenarios, setSimScenarios] = useState<Record<string, SimScenario>>({})
+  const [appliedRules, setAppliedRules] = useState<Record<string, SimCondition[][]>>({})
 
   function markActioned(queue: string) {
     setActioned(prev => prev.includes(queue) ? prev : [...prev, queue])
@@ -83,6 +90,9 @@ export function QueueProvider({ children }: { children: React.ReactNode }) {
   function setSimScenario(queue: string, scenario: SimScenario) {
     setSimScenarios(prev => ({ ...prev, [queue]: scenario }))
   }
+  function applyRules(queue: string, conditions: SimCondition[]) {
+    setAppliedRules(prev => ({ ...prev, [queue]: [...(prev[queue] ?? []), conditions] }))
+  }
 
   return (
     <QueueContext.Provider value={{
@@ -91,6 +101,7 @@ export function QueueProvider({ children }: { children: React.ReactNode }) {
       reassignments, applyTransfer,
       monitorPrefs, setMonitorPrefs,
       simScenarios, setSimScenario,
+      appliedRules, applyRules,
     }}>
       {children}
     </QueueContext.Provider>

@@ -5,6 +5,8 @@ import LedgerChart from '../components/LedgerChart'
 import QueueSelector from '../components/QueueSelector'
 import Toast from '../components/Toast'
 import { transfersInto, useQueueContext } from '../QueueContext'
+import { RULES, formatThreshold } from '../data/rules'
+import { NO_APPLIED_RULES, currentThreshold } from '../data/simulation'
 import {
   getPeriodData, getRiskLine, getWorkloads,
   PERIOD_KEYS, type PeriodAlert, type PeriodChart, type PeriodData, type PeriodKey,
@@ -533,31 +535,6 @@ function AlertsCard({ onReassign, onRoster, onLoans, transferred, isRealTime, pe
 
 // ─── Rankings Card ────────────────────────────────────────────────────────────
 
-type RankingFactor = {
-  name: string
-  fill: number
-  activeConditions: string[]
-}
-
-const rankingFactors: RankingFactor[] = [
-  {
-    name: 'Closing Timeline', fill: 0.74,
-    activeConditions: ['Closing ≤ 30 days'],
-  },
-  {
-    name: 'Processing Status', fill: 0.62,
-    activeConditions: ['LTV ≥ 80%', 'Time in queue > 48 hrs'],
-  },
-  {
-    name: 'Loan Risk Profile', fill: 0.50,
-    activeConditions: ['DTI ≥ 43%'],
-  },
-  {
-    name: 'Documentation Status', fill: 0.38,
-    activeConditions: ['Income unverified'],
-  },
-]
-
 function ProgressBar({ fill }: { fill: number }) {
   return (
     <div style={{
@@ -581,9 +558,10 @@ function ProgressBar({ fill }: { fill: number }) {
 }
 
 
-function RankingsCard() {
+function RankingsCard({ queue }: { queue: string }) {
   const [open, setOpen] = useState(false)
-  const totalActiveConditions = rankingFactors.reduce((n, f) => n + f.activeConditions.length, 0)
+  const { appliedRules } = useQueueContext()
+  const applied = appliedRules[queue] ?? NO_APPLIED_RULES
 
   return (
     <div style={{
@@ -626,35 +604,31 @@ function RankingsCard() {
         padding: '10px 12px',
       }}>
         <span style={{ fontFamily: font.body, fontSize: 12, fontWeight: 500, color: css.textSecondary, lineHeight: 1.5 }}>
-          <strong style={{ color: css.textPrimary }}>{totalActiveConditions} conditions</strong> actively pushing loans to the top of this queue across <strong style={{ color: css.textPrimary }}>{rankingFactors.length} risk factors</strong>
+          <strong style={{ color: css.textPrimary }}>{RULES.length} conditions</strong> actively pushing loans to the top of this queue
         </span>
       </div>
 
       {/* Ranking factors — only when expanded */}
       {open && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {rankingFactors.map((f) => (
-            <div key={f.name} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {RULES.map((r) => (
+            <div key={r.label} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <span style={{ fontFamily: font.body, fontSize: 13, fontWeight: 700, color: css.textPrimary }}>
-                {f.name}
+                {r.label}
               </span>
               <span style={{ fontFamily: font.body, fontSize: 11, color: css.textTertiary }}>
-                {Math.round(f.fill * 100)}% ranking influence
+                {r.weight}% ranking influence
               </span>
-              {f.activeConditions.length > 0 && (
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {f.activeConditions.map((label) => (
-                    <span key={label} style={{
-                      fontFamily: font.body, fontSize: 9, fontWeight: 700,
-                      letterSpacing: '0.45px', color: 'var(--brand-dark)', background: 'var(--brand-light)',
-                      border: '0.8px solid var(--brand-mid)', borderRadius: 6,
-                      padding: '4px 8px', whiteSpace: 'nowrap',
-                    }}>
-                      {label}
-                    </span>
-                  ))}
-                </div>
-              )}
+              <div style={{ display: 'flex' }}>
+                <span style={{
+                  fontFamily: font.body, fontSize: 9, fontWeight: 700,
+                  letterSpacing: '0.45px', color: 'var(--brand-dark)', background: 'var(--brand-light)',
+                  border: '0.8px solid var(--brand-mid)', borderRadius: 6,
+                  padding: '4px 8px', whiteSpace: 'nowrap',
+                }}>
+                  {r.noun} {formatThreshold(r, currentThreshold(r, applied))}
+                </span>
+              </div>
             </div>
           ))}
         </div>
@@ -976,7 +950,7 @@ export default function QueueMonitor() {
         </div>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 16 }}>
           <CapacityCard queue={queue} onReassign={() => setShowModal(true)} transferred={transferred} movedAway={movedAway} isRealTime={isRealTime} capacityData={period.capacity} highlight={capacityHighlight} cardRef={capacityCardRef} buttonRef={reassignButtonRef} />
-          <RankingsCard />
+          <RankingsCard queue={queue} />
         </div>
       </div>
 
