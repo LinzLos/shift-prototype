@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useQueueContext } from '../QueueContext'
+import { useQueueContext } from '../queueState'
 import LiveIndicator from '../components/LiveIndicator'
 import { queues, categories, type QueueDef } from '../data/queues'
 

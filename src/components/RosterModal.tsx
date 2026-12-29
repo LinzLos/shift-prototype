@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { getSourceQueues, rosterFor, type QueueHealth, type SourceQueue } from '../data/team'
-import { transfersInto, useQueueContext } from '../QueueContext'
+import { transfersInto, useQueueContext } from '../queueState'
 
 const css = {
   brand: 'var(--brand)',

@@ -4,7 +4,7 @@ import RosterModal from '../components/RosterModal'
 import LedgerChart from '../components/LedgerChart'
 import QueueSelector from '../components/QueueSelector'
 import Toast from '../components/Toast'
-import { transfersInto, useQueueContext } from '../QueueContext'
+import { transfersInto, useQueueContext } from '../queueState'
 import { RULES, formatThreshold } from '../data/rules'
 import { NO_APPLIED_RULES, currentThreshold } from '../data/simulation'
 import {

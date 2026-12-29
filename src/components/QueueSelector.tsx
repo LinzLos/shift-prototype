@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { queues } from '../data/queues'
-import { useQueueContext } from '../QueueContext'
+import { useQueueContext } from '../queueState'
 
 // Shared header queue-switcher used by Queue Monitor / Simulation / Performance /
 // Roster. Trigger matches the previous static queue label (heading face 600/16px

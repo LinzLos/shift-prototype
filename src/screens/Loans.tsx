@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { LOAN_STAGES } from '../data/queues'
 import { RULES, formatThreshold } from '../data/rules'
 import { NO_APPLIED_RULES, currentThreshold, rankLoans } from '../data/simulation'
-import { useQueueContext } from '../QueueContext'
+import { useQueueContext } from '../queueState'
 
 const css = {
   brand: 'var(--brand)',
