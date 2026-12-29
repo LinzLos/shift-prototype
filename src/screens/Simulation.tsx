@@ -4,7 +4,7 @@ import QueueSelector from '../components/QueueSelector'
 import Toast from '../components/Toast'
 import { EMPTY_SCENARIO, useQueueContext } from '../QueueContext'
 import { getMetrics } from '../data/queues'
-import { insightFor, runSimulation, type ConditionData, type SimResult } from '../data/simulation'
+import { insightFor, normalizeThreshold, runSimulation, thresholdHint, type ConditionData, type SimResult } from '../data/simulation'
 
 // All Simulation copy derives from the selected queue's record so its numbers
 // match the Overview card and Queue Monitor. `queue` / `metrics` are read from
@@ -192,6 +192,17 @@ function InsightBanner({ text }: { text: string }) {
   )
 }
 
+function ThresholdError({ label }: { label: string }) {
+  return (
+    <div role="alert" style={{
+      background: 'var(--danger-light)', border: '1px solid var(--danger-mid)', borderRadius: 10,
+      padding: '8px 12px', fontFamily: font.body, fontSize: 13, color: css.danger, lineHeight: 1.4,
+    }}>
+      {thresholdHint(label)}
+    </div>
+  )
+}
+
 function ConditionCard({
   condition, index, queue, onRemove, onUpdateProposed,
 }: {
@@ -205,13 +216,19 @@ function ConditionCard({
   const [editVal, setEditVal] = useState(condition.proposed)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => { setEditVal(condition.proposed) }, [condition.proposed])
   useEffect(() => { if (editing) inputRef.current?.focus() }, [editing])
 
+  const normalized = normalizeThreshold(condition.label, editVal)
+
+  function startEditing() {
+    setEditVal(condition.proposed)
+    setEditing(true)
+  }
+
+  // Leaving the field with an invalid value keeps the last valid one.
   function save() {
     setEditing(false)
-    if (editVal.trim()) onUpdateProposed(editVal.trim())
-    else setEditVal(condition.proposed)
+    if (normalized) onUpdateProposed(normalized)
   }
 
   return (
@@ -262,14 +279,14 @@ function ConditionCard({
 
           {/* Proposed — click or Enter/Space to edit (keyboard-reachable) */}
           <div
-            onClick={() => !editing && setEditing(true)}
+            onClick={() => !editing && startEditing()}
             role="button"
             tabIndex={editing ? -1 : 0}
             aria-label={`Edit proposed ${condition.label} threshold, currently ${condition.proposed}`}
             onKeyDown={(e) => {
               if (!editing && (e.key === 'Enter' || e.key === ' ')) {
                 e.preventDefault()
-                setEditing(true)
+                startEditing()
               }
             }}
             style={{
@@ -291,7 +308,9 @@ function ConditionCard({
                 value={editVal}
                 onChange={e => setEditVal(e.target.value)}
                 onBlur={save}
-                onKeyDown={e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') { setEditing(false); setEditVal(condition.proposed) } }}
+                onKeyDown={e => { if (e.key === 'Enter' && normalized) save(); if (e.key === 'Escape') setEditing(false) }}
+                aria-label={`Proposed ${condition.label} threshold`}
+                aria-invalid={!normalized}
                 style={{
                   fontFamily: font.heading, fontSize: 20, fontWeight: 700, color: css.brand,
                   background: 'transparent', border: 'none', outline: 'none',
@@ -306,7 +325,9 @@ function ConditionCard({
           </div>
         </div>
 
-        <InsightBanner text={insightFor(queue, condition.label, condition.proposed)} />
+        {editing && !normalized
+          ? <ThresholdError label={condition.label} />
+          : <InsightBanner text={insightFor(queue, condition.label, condition.proposed)} />}
       </div>
     </div>
   )
@@ -327,10 +348,16 @@ function AddConditionForm({
   const [proposed, setProposed] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => { if (selected) { setProposed(selected.defaultProposed); setTimeout(() => inputRef.current?.focus(), 50) } }, [selected])
+  const normalized = selected ? normalizeThreshold(selected.label, proposed) : null
+
+  function selectTemplate(t: Template) {
+    setSelected(t)
+    setProposed(t.defaultProposed)
+    setTimeout(() => inputRef.current?.focus(), 50)
+  }
 
   function handleAdd() {
-    if (!selected || !proposed.trim()) return
+    if (!selected || !normalized) return
     onAdd({
       id: `${selected.label}-${Date.now()}`,
       label: selected.label,
@@ -338,7 +365,7 @@ function AddConditionForm({
       attribute: selected.attribute,
       comparator: selected.comparator,
       current: selected.current,
-      proposed: proposed.trim(),
+      proposed: normalized,
     })
   }
 
@@ -360,7 +387,7 @@ function AddConditionForm({
             return (
               <button
                 key={t.label}
-                onClick={() => setSelected(t)}
+                onClick={() => selectTemplate(t)}
                 style={{
                   fontFamily: font.body, fontSize: 12, fontWeight: 600,
                   color: active ? 'var(--brand-dark)' : css.textSecondary,
@@ -398,6 +425,8 @@ function AddConditionForm({
                 value={proposed}
                 onChange={e => setProposed(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && handleAdd()}
+                aria-label={`Proposed ${selected.label} threshold`}
+                aria-invalid={!normalized}
                 style={{
                   fontFamily: font.heading, fontSize: 18, fontWeight: 700, color: css.brand,
                   background: 'transparent', border: 'none', outline: 'none',
@@ -406,7 +435,9 @@ function AddConditionForm({
               />
             </div>
           </div>
-          <InsightBanner text={insightFor(queue, selected.label, proposed || selected.defaultProposed)} />
+          {normalized
+            ? <InsightBanner text={insightFor(queue, selected.label, normalized)} />
+            : <ThresholdError label={selected.label} />}
         </div>
       )}
 
@@ -425,14 +456,14 @@ function AddConditionForm({
         </button>
         <button
           onClick={handleAdd}
-          disabled={!selected || !proposed.trim()}
+          disabled={!normalized}
           style={{
             height: 34, padding: '0 16px',
-            background: selected && proposed.trim() ? css.brand : 'var(--border-light)',
+            background: normalized ? css.brand : 'var(--border-light)',
             border: 'none', borderRadius: 6,
             fontFamily: font.body, fontSize: 12, fontWeight: 700,
-            color: selected && proposed.trim() ? 'var(--text-inverse)' : css.textTertiary,
-            cursor: selected && proposed.trim() ? 'pointer' : 'not-allowed',
+            color: normalized ? 'var(--text-inverse)' : css.textTertiary,
+            cursor: normalized ? 'pointer' : 'not-allowed',
             transition: 'background 0.15s ease, color 0.15s ease',
           }}
         >
@@ -839,13 +870,12 @@ function SimulationResults({
               justifyContent: 'space-between', borderBottom: `1px solid ${css.border}`,
             }}>
               <span style={{ fontFamily: font.body, fontWeight: 700, fontSize: 13, color: css.textPrimary }}>
-                Top 10 Rank Changes
+                {result.rows.length === 10 ? 'Top 10 Rank Changes' : 'Rank Changes'}
               </span>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 {[
                   { label: 'Promoted',  color: '#5B9BD5'       },
                   { label: 'Demoted',   color: css.danger       },
-                  { label: 'Unchanged', color: css.textTertiary },
                 ].map(({ label, color }) => (
                   <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                     <DotIcon color={color} />
@@ -867,6 +897,9 @@ function SimulationResults({
                 </tr>
               </thead>
               <tbody>
+                {result.rows.length === 0 && (
+                  <tr><td colSpan={6} style={{ ...cell, color: css.textSecondary }}>No loans change rank.</td></tr>
+                )}
                 {result.rows.map((row, i) => (
                   <tr
                     key={row.rank}
@@ -1000,12 +1033,13 @@ export default function Simulation() {
       const hydrated: ConditionData[] = parsed
         .map((c, i) => {
           const t = TEMPLATES.find((tpl) => tpl.label === c.label)
-          if (!t || typeof c.proposed !== 'string') return null
+          const proposed = t && typeof c.proposed === 'string' ? normalizeThreshold(t.label, c.proposed) : null
+          if (!t || !proposed) return null
           return {
             id: `${t.label}-shared-${i}`,
             label: t.label, type: t.type, attribute: t.attribute,
             comparator: t.comparator, current: t.current,
-            proposed: c.proposed.slice(0, 40),
+            proposed,
           }
         })
         .filter((c): c is ConditionData => c !== null)
