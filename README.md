@@ -19,8 +19,6 @@ Six connected views, sharing one queue state:
 - **Performance** — loans completed against target pace, for tracking whether the operation is keeping up.
 - **Roster** — specialist staffing: who's **assigned** vs. **trained** on which queue, and how queue load maps to available capacity.
 
-Also in the repo, outside the nav: **Viz Lab** (`/viz-lab`) — throughput visualizations (inflow vs. outflow demand), the exploratory corner where the data views get prototyped.
-
 ## Interaction craft worth a look
 
 - **Shared state** — a queue you action on one screen stays actioned as you move across the console (a small `QueueContext`), so the workspace behaves like one system instead of six disconnected pages.
