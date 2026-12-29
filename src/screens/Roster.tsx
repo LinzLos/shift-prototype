@@ -3,7 +3,7 @@ import RosterModal from '../components/RosterModal'
 import Toast from '../components/Toast'
 import LiveIndicator from '../components/LiveIndicator'
 import QueueSelector from '../components/QueueSelector'
-import { useQueueContext } from '../QueueContext'
+import { useQueueContext } from '../queueState'
 import { getMetrics, getWorkloads } from '../data/queues'
 import { rosterFor, trainedElsewhereFor, type TeamMember } from '../data/team'
 

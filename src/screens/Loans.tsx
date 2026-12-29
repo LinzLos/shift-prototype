@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { getLoans, LOAN_STAGES } from '../data/queues'
-import { useQueueContext } from '../QueueContext'
+import { LOAN_STAGES } from '../data/queues'
+import { RULES, formatThreshold } from '../data/rules'
+import { NO_APPLIED_RULES, currentThreshold, rankLoans } from '../data/simulation'
+import { useQueueContext } from '../queueState'
 
 const css = {
   brand: 'var(--brand)',
@@ -65,6 +67,13 @@ function formatAmount(n: number) {
 
 const DAY_BUCKETS = [5, 14, 30]
 
+// Rows drawn at once; filters and search still cover the whole queue.
+const MAX_ROWS = 100
+
+const GRID_COLUMNS = '0.5fr 0.9fr 1.3fr 1fr 0.8fr 1.2fr 1.3fr'
+
+type SortKey = 'rank' | 'days' | 'amount'
+
 function urgencyColor(days: number) {
   if (days <= 5) return css.danger
   if (days <= 14) return css.warning
@@ -101,7 +110,7 @@ function Chip({ label, active, onClick, removable }: {
 export default function Loans() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { selectedQueue, setSelectedQueue } = useQueueContext()
+  const { selectedQueue, setSelectedQueue, appliedRules } = useQueueContext()
   const state = (location.state as { queue?: string; days?: number; label?: string; source?: string; from?: string } | null) ?? null
   const queue = state?.queue ?? selectedQueue
   const sourceLabel = state?.source ?? null
@@ -119,12 +128,14 @@ export default function Loans() {
   const [search, setSearch] = useState('')
   const [dayBucket, setDayBucket] = useState<number | null>(state?.days ?? null)
   const [stage, setStage] = useState<string | null>(null)
-  const [sortKey, setSortKey] = useState<'days' | 'amount'>('days')
+  const [sortKey, setSortKey] = useState<SortKey>('rank')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
 
-  // Loans derive from the queue that opened this drill-down, so the counts
-  // match the alert that linked here.
-  const LOANS = useMemo(() => getLoans(queue), [queue])
+  // Every loan in the queue that opened this drill-down, in the same priority
+  // order Simulation uses — so an applied scenario reorders this table.
+  const applied = appliedRules[queue] ?? NO_APPLIED_RULES
+  const LOANS = useMemo(() => rankLoans(queue, applied), [queue, applied])
+  const changedRules = RULES.filter((r) => currentThreshold(r, applied) !== r.live)
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -136,22 +147,23 @@ export default function Loans() {
     })
     const dir = sortDir === 'asc' ? 1 : -1
     return rows.sort((a, b) =>
-      sortKey === 'days' ? (a.daysToClose - b.daysToClose) * dir : (a.amount - b.amount) * dir
+      (sortKey === 'rank' ? a.rank - b.rank : sortKey === 'days' ? a.daysToClose - b.daysToClose : a.amount - b.amount) * dir
     )
   }, [LOANS, search, dayBucket, stage, sortKey, sortDir])
 
-  function toggleSort(key: 'days' | 'amount') {
+  function toggleSort(key: SortKey) {
     if (sortKey === key) {
       setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
     } else {
       setSortKey(key)
-      setSortDir(key === 'days' ? 'asc' : 'desc')
+      setSortDir(key === 'amount' ? 'desc' : 'asc')
     }
   }
 
   const hasActiveFilters = dayBucket != null || stage != null || search.trim() !== ''
 
-  const columns: { key: string; label: string; sortable?: 'days' | 'amount'; align?: 'right' }[] = [
+  const columns: { key: string; label: string; sortable?: SortKey; align?: 'right' }[] = [
+    { key: 'rank', label: 'Rank', sortable: 'rank' },
     { key: 'id', label: 'Loan ID' },
     { key: 'borrower', label: 'Borrower' },
     { key: 'days', label: 'Days to close', sortable: 'days' },
@@ -252,7 +264,8 @@ export default function Loans() {
         {/* Count + clear */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <span style={{ fontFamily: font.body, fontSize: 12, color: css.textSecondary }}>
-            Showing <strong style={{ color: css.textPrimary }}>{filtered.length}</strong> of the {LOANS.length} loans closing soonest in {queue}
+            Showing <strong style={{ color: css.textPrimary }}>{Math.min(filtered.length, MAX_ROWS).toLocaleString('en-US')}</strong> of {filtered.length.toLocaleString('en-US')} loans in {queue}
+            {changedRules.length > 0 && ` · Ranked with ${changedRules.map((r) => `${r.noun} ${formatThreshold(r, currentThreshold(r, applied))}`).join(', ')}`}
           </span>
           {hasActiveFilters && (
             <button
@@ -277,7 +290,7 @@ export default function Loans() {
         {/* Header row */}
         <div style={{
           display: 'grid',
-          gridTemplateColumns: '1fr 1.4fr 1fr 0.9fr 1.2fr 1.3fr',
+          gridTemplateColumns: GRID_COLUMNS,
           gap: 12, padding: '10px 16px',
           borderBottom: `1px solid ${css.border}`, background: css.surfacePage,
         }}>
@@ -305,16 +318,17 @@ export default function Loans() {
         {/* Body */}
         {filtered.length > 0 ? (
           <div className="scroll-hidden" style={{ maxHeight: 540, overflowY: 'auto' }}>
-            {filtered.map((l, idx) => (
+            {filtered.slice(0, MAX_ROWS).map((l, idx) => (
               <div
                 key={l.id}
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: '1fr 1.4fr 1fr 0.9fr 1.2fr 1.3fr',
+                  gridTemplateColumns: GRID_COLUMNS,
                   gap: 12, padding: '12px 16px', alignItems: 'center',
-                  borderBottom: idx < filtered.length - 1 ? `1px solid ${css.border}` : 'none',
+                  borderBottom: idx < Math.min(filtered.length, MAX_ROWS) - 1 ? `1px solid ${css.border}` : 'none',
                 }}
               >
+                <span style={{ fontFamily: font.body, fontSize: 13, fontWeight: 600, color: css.textPrimary }}>{l.rank}</span>
                 <span style={{ fontFamily: font.body, fontSize: 12, fontWeight: 600, color: css.textSecondary }}>{l.id}</span>
                 <span style={{ fontFamily: font.body, fontSize: 13, fontWeight: 600, color: css.textPrimary }}>{l.borrower}</span>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

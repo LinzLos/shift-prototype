@@ -379,7 +379,7 @@ function ExpandedAsterChart({ period, p }: { period: Period; p: AsterP }) {
       {data.outflow.map((v, i) => (
         <motion.rect key={`${period}-${i}`}
           x={toBarX(i)} y={toY(v)} width={barW} height={toBarH(v)}
-          style={{ transformBox: 'fill-box' as any, transformOrigin: 'bottom' }}
+          style={{ transformBox: 'fill-box', transformOrigin: 'bottom' }}
           initial={{ scaleY: 0 }}
           animate={{ scaleY: 1, fill: hoverIdx === i ? p.amber : p.orange }}
           transition={{
@@ -402,7 +402,7 @@ function ExpandedAsterChart({ period, p }: { period: Period; p: AsterP }) {
             <motion.polygon
               points={`0,${-s} ${s},0 0,${s} ${-s},0`}
               fill={p.bg} stroke={p.amber} strokeWidth="1"
-              style={{ transformBox: 'fill-box' as any, transformOrigin: 'center' }}
+              style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
               initial={{ opacity: 0, scale: 0 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.55 + i * 0.05, ease: [0.16, 1, 0.3, 1], duration: 0.3 }}

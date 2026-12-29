@@ -1,10 +1,11 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import QueueSelector from '../components/QueueSelector'
 import Toast from '../components/Toast'
-import { EMPTY_SCENARIO, useQueueContext } from '../QueueContext'
+import { EMPTY_SCENARIO, useQueueContext } from '../queueState'
 import { getMetrics } from '../data/queues'
-import { insightFor, runSimulation, type ConditionData, type SimResult } from '../data/simulation'
+import { RULES, formatThreshold, getRule, normalizeThreshold, thresholdHint, type Rule } from '../data/rules'
+import { NO_APPLIED_RULES, currentThreshold, insightFor, runSimulation, type ConditionData, type SimCondition, type SimResult } from '../data/simulation'
 
 // All Simulation copy derives from the selected queue's record so its numbers
 // match the Overview card and Queue Monitor. `queue` / `metrics` are read from
@@ -34,38 +35,6 @@ const font = {
 // scenarios per queue (reversible-nav: a drill-down must not lose the work).
 
 type Phase = 'build' | 'running' | 'results'
-
-type Template = {
-  type: string
-  label: string
-  attribute: string
-  comparator: string
-  current: string
-  defaultProposed: string
-}
-
-const TEMPLATES: Template[] = [
-  {
-    type: 'Timeframe', label: 'Closing Timeline',
-    attribute: 'Closing Timeline', comparator: 'Closing Date Proximity',
-    current: '≤ 30 days', defaultProposed: '≤ 14 days',
-  },
-  {
-    type: 'Timeframe', label: 'Processing Status',
-    attribute: 'Processing Status', comparator: 'Time in Queue',
-    current: '> 48 hours', defaultProposed: '> 24 hours',
-  },
-  {
-    type: 'Numeric', label: 'LTV Ratio',
-    attribute: 'Loan Risk Profile', comparator: 'LTV Ratio',
-    current: '≤ 80%', defaultProposed: '≤ 90%',
-  },
-  {
-    type: 'Numeric', label: 'DTI Ratio',
-    attribute: 'Debt-to-Income', comparator: 'DTI Ratio',
-    current: '≥ 43%', defaultProposed: '≥ 50%',
-  },
-]
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 
@@ -192,26 +161,56 @@ function InsightBanner({ text }: { text: string }) {
   )
 }
 
+function ThresholdError({ label }: { label: string }) {
+  return (
+    <div role="alert" style={{
+      background: 'var(--danger-light)', border: '1px solid var(--danger-mid)', borderRadius: 10,
+      padding: '8px 12px', fontFamily: font.body, fontSize: 13, color: css.danger, lineHeight: 1.4,
+    }}>
+      {thresholdHint(label)}
+    </div>
+  )
+}
+
 function ConditionCard({
-  condition, index, queue, onRemove, onUpdateProposed,
+  condition, index, queue, base, onRemove, onUpdateProposed, onInvalidChange,
 }: {
   condition: ConditionData
   index: number
   queue: string
+  base: SimCondition[][]
   onRemove: () => void
   onUpdateProposed: (val: string) => void
+  onInvalidChange: (id: string, invalid: boolean) => void
 }) {
   const [editing, setEditing] = useState(false)
   const [editVal, setEditVal] = useState(condition.proposed)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => { setEditVal(condition.proposed) }, [condition.proposed])
   useEffect(() => { if (editing) inputRef.current?.focus() }, [editing])
 
+  const normalized = normalizeThreshold(condition.label, editVal)
+  const rule = getRule(condition.label)!
+
+  // A card that goes away (removed, or its queue switched out) takes its flag with it.
+  useEffect(() => () => onInvalidChange(condition.id, false), [onInvalidChange, condition.id])
+
+  function startEditing() {
+    setEditVal(condition.proposed)
+    setEditing(true)
+    onInvalidChange(condition.id, false)
+  }
+
+  // An invalid value stays in the field with its error, so Run can't use the old one unseen.
   function save() {
+    if (!normalized) return
     setEditing(false)
-    if (editVal.trim()) onUpdateProposed(editVal.trim())
-    else setEditVal(condition.proposed)
+    onUpdateProposed(normalized)
+  }
+
+  function cancel() {
+    setEditing(false)
+    onInvalidChange(condition.id, false)
   }
 
   return (
@@ -254,7 +253,7 @@ function ConditionCard({
               Current
             </div>
             <div style={{ fontFamily: font.heading, fontSize: 20, fontWeight: 700, color: css.textPrimary, letterSpacing: '-0.08px', lineHeight: 1, paddingLeft: 6 }}>
-              {condition.current}
+              {formatThreshold(rule, currentThreshold(rule, base))}
             </div>
           </div>
 
@@ -262,14 +261,14 @@ function ConditionCard({
 
           {/* Proposed — click or Enter/Space to edit (keyboard-reachable) */}
           <div
-            onClick={() => !editing && setEditing(true)}
+            onClick={() => !editing && startEditing()}
             role="button"
             tabIndex={editing ? -1 : 0}
             aria-label={`Edit proposed ${condition.label} threshold, currently ${condition.proposed}`}
             onKeyDown={(e) => {
               if (!editing && (e.key === 'Enter' || e.key === ' ')) {
                 e.preventDefault()
-                setEditing(true)
+                startEditing()
               }
             }}
             style={{
@@ -289,9 +288,14 @@ function ConditionCard({
               <input
                 ref={inputRef}
                 value={editVal}
-                onChange={e => setEditVal(e.target.value)}
+                onChange={e => {
+                  setEditVal(e.target.value)
+                  onInvalidChange(condition.id, !normalizeThreshold(condition.label, e.target.value))
+                }}
                 onBlur={save}
-                onKeyDown={e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') { setEditing(false); setEditVal(condition.proposed) } }}
+                onKeyDown={e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') cancel() }}
+                aria-label={`Proposed ${condition.label} threshold`}
+                aria-invalid={!normalized}
                 style={{
                   fontFamily: font.heading, fontSize: 20, fontWeight: 700, color: css.brand,
                   background: 'transparent', border: 'none', outline: 'none',
@@ -306,7 +310,9 @@ function ConditionCard({
           </div>
         </div>
 
-        <InsightBanner text={insightFor(queue, condition.label, condition.proposed)} />
+        {editing && !normalized
+          ? <ThresholdError label={condition.label} />
+          : <InsightBanner text={insightFor(queue, condition.label, condition.proposed, base)} />}
       </div>
     </div>
   )
@@ -315,30 +321,36 @@ function ConditionCard({
 // ─── Add Condition Form ───────────────────────────────────────────────────────
 
 function AddConditionForm({
-  usedLabels, queue, onAdd, onCancel,
+  usedLabels, queue, base, onAdd, onCancel,
 }: {
   usedLabels: string[]
   queue: string
+  base: SimCondition[][]
   onAdd: (c: ConditionData) => void
   onCancel: () => void
 }) {
-  const available = TEMPLATES.filter(t => !usedLabels.includes(t.label))
-  const [selected, setSelected] = useState<Template | null>(null)
+  const available = RULES.filter(t => !usedLabels.includes(t.label))
+  const [selected, setSelected] = useState<Rule | null>(null)
   const [proposed, setProposed] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => { if (selected) { setProposed(selected.defaultProposed); setTimeout(() => inputRef.current?.focus(), 50) } }, [selected])
+  const normalized = selected ? normalizeThreshold(selected.label, proposed) : null
+
+  function selectTemplate(t: Rule) {
+    setSelected(t)
+    setProposed(formatThreshold(t, t.suggested))
+    setTimeout(() => inputRef.current?.focus(), 50)
+  }
 
   function handleAdd() {
-    if (!selected || !proposed.trim()) return
+    if (!selected || !normalized) return
     onAdd({
       id: `${selected.label}-${Date.now()}`,
       label: selected.label,
       type: selected.type,
       attribute: selected.attribute,
       comparator: selected.comparator,
-      current: selected.current,
-      proposed: proposed.trim(),
+      proposed: normalized,
     })
   }
 
@@ -360,7 +372,7 @@ function AddConditionForm({
             return (
               <button
                 key={t.label}
-                onClick={() => setSelected(t)}
+                onClick={() => selectTemplate(t)}
                 style={{
                   fontFamily: font.body, fontSize: 12, fontWeight: 600,
                   color: active ? 'var(--brand-dark)' : css.textSecondary,
@@ -387,7 +399,7 @@ function AddConditionForm({
             {/* Current */}
             <div style={{ background: css.surfacePage, border: `1px solid ${css.border}`, borderRadius: 12, padding: '10px 14px', minWidth: 110 }}>
               <div style={{ fontFamily: font.body, fontSize: 9, fontWeight: 600, letterSpacing: '0.7px', textTransform: 'uppercase', color: css.textTertiary, marginBottom: 4 }}>Current</div>
-              <div style={{ fontFamily: font.heading, fontSize: 18, fontWeight: 700, color: css.textPrimary, letterSpacing: '-0.08px' }}>{selected.current}</div>
+              <div style={{ fontFamily: font.heading, fontSize: 18, fontWeight: 700, color: css.textPrimary, letterSpacing: '-0.08px' }}>{formatThreshold(selected, currentThreshold(selected, base))}</div>
             </div>
             <ArrowRightIcon />
             {/* Proposed input */}
@@ -398,6 +410,8 @@ function AddConditionForm({
                 value={proposed}
                 onChange={e => setProposed(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && handleAdd()}
+                aria-label={`Proposed ${selected.label} threshold`}
+                aria-invalid={!normalized}
                 style={{
                   fontFamily: font.heading, fontSize: 18, fontWeight: 700, color: css.brand,
                   background: 'transparent', border: 'none', outline: 'none',
@@ -406,7 +420,9 @@ function AddConditionForm({
               />
             </div>
           </div>
-          <InsightBanner text={insightFor(queue, selected.label, proposed || selected.defaultProposed)} />
+          {normalized
+            ? <InsightBanner text={insightFor(queue, selected.label, normalized, base)} />
+            : <ThresholdError label={selected.label} />}
         </div>
       )}
 
@@ -425,14 +441,14 @@ function AddConditionForm({
         </button>
         <button
           onClick={handleAdd}
-          disabled={!selected || !proposed.trim()}
+          disabled={!normalized}
           style={{
             height: 34, padding: '0 16px',
-            background: selected && proposed.trim() ? css.brand : 'var(--border-light)',
+            background: normalized ? css.brand : 'var(--border-light)',
             border: 'none', borderRadius: 6,
             fontFamily: font.body, fontSize: 12, fontWeight: 700,
-            color: selected && proposed.trim() ? 'var(--text-inverse)' : css.textTertiary,
-            cursor: selected && proposed.trim() ? 'pointer' : 'not-allowed',
+            color: normalized ? 'var(--text-inverse)' : css.textTertiary,
+            cursor: normalized ? 'pointer' : 'not-allowed',
             transition: 'background 0.15s ease, color 0.15s ease',
           }}
         >
@@ -446,22 +462,25 @@ function AddConditionForm({
 // ─── Condition Builder Panel ──────────────────────────────────────────────────
 
 function ConditionBuilder({
-  conditions, phase, queue, urgentCount, onAdd, onRemove, onUpdateProposed, onRun, onReset,
+  conditions, phase, queue, base, urgentCount, hasInvalid, onAdd, onRemove, onUpdateProposed, onInvalidChange, onRun, onReset,
 }: {
   conditions: ConditionData[]
   phase: Phase
   queue: string
+  base: SimCondition[][]
   urgentCount: number
+  hasInvalid: boolean
   onAdd: (c: ConditionData) => void
   onRemove: (id: string) => void
   onUpdateProposed: (id: string, val: string) => void
+  onInvalidChange: (id: string, invalid: boolean) => void
   onRun: () => void
   onReset: () => void
 }) {
   const navigate = useNavigate()
   const [addingNew, setAddingNew] = useState(false)
   const isRunning = phase === 'running'
-  const canRun = conditions.length > 0 && !isRunning
+  const canRun = conditions.length > 0 && !isRunning && !hasInvalid
 
   function handleAdd(c: ConditionData) {
     onAdd(c)
@@ -548,8 +567,10 @@ function ConditionBuilder({
               condition={c}
               index={i}
               queue={queue}
+              base={base}
               onRemove={() => onRemove(c.id)}
               onUpdateProposed={val => onUpdateProposed(c.id, val)}
+              onInvalidChange={onInvalidChange}
             />
           ))}
 
@@ -557,10 +578,11 @@ function ConditionBuilder({
             <AddConditionForm
               usedLabels={conditions.map(c => c.label)}
               queue={queue}
+              base={base}
               onAdd={handleAdd}
               onCancel={() => setAddingNew(false)}
             />
-          ) : conditions.length < TEMPLATES.length ? (
+          ) : conditions.length < RULES.length ? (
             <button
               onClick={() => setAddingNew(true)}
               style={{
@@ -617,7 +639,6 @@ function ConditionBuilder({
 const changePillStyles = {
   positive: { bg: 'var(--accent-light)',             border: 'var(--chart-azure)',              color: css.info    },
   negative: { bg: 'rgba(206,67,10,0.08)', border: 'rgba(206,67,10,0.3)', color: css.danger  },
-  neutral:  { bg: css.surfacePage,        border: css.border,             color: css.textTertiary },
 }
 
 function ClosingPill({ label }: { label: string }) {
@@ -630,7 +651,7 @@ function ClosingPill({ label }: { label: string }) {
   )
 }
 
-function ChangePill({ value, type }: { value: string; type: 'positive' | 'negative' | 'neutral' }) {
+function ChangePill({ value, type }: { value: string; type: SimResult['rows'][number]['changeType'] }) {
   const s = changePillStyles[type]
   return (
     <span style={{
@@ -644,7 +665,7 @@ function ChangePill({ value, type }: { value: string; type: 'positive' | 'negati
 // ─── Simulation Results Panel ─────────────────────────────────────────────────
 
 function SimulationResults({
-  phase, progress, conditionCount, queue, activeFmt, onModify, resultsKey, saved, applied, onSave, onShare, onApply, result,
+  phase, progress, conditionCount, queue, activeFmt, onModify, resultsKey, saved, applied, blocked, onSave, onShare, onApply, onSeeLoans, result,
 }: {
   phase: Phase
   progress: number
@@ -655,9 +676,11 @@ function SimulationResults({
   resultsKey: number
   saved: boolean
   applied: boolean
+  blocked: boolean   // a threshold field holds an invalid value
   onSave: () => void
   onShare: () => void
   onApply: () => void
+  onSeeLoans: () => void
   result: SimResult
 }) {
   const cell: React.CSSProperties = {
@@ -799,14 +822,14 @@ function SimulationResults({
               </button>
             </div>
             <div style={{ fontFamily: font.body, fontSize: 13, fontWeight: 500, color: css.textTertiary }}>
-              Based on {activeFmt} loans · {queue} · Simulated, not applied
+              Based on {activeFmt} loans · {queue} · {applied ? 'Applied' : 'Simulated, not applied'}
             </div>
           </div>
 
           {/* KPI row — computed by the simulation engine from the conditions */}
           <div style={{ display: 'flex', gap: 16 }}>
             {[
-              { label: 'loans affected', value: result.affected.toLocaleString('en-US'), sub: `of ${activeFmt} total, ${result.affectedPct}% (est.)`, delay: 60 },
+              { label: 'loans affected', value: result.affected.toLocaleString('en-US'), sub: `of ${activeFmt} total, ${result.affectedPct}%`, delay: 60 },
               { label: 'rank increases', value: `+${result.up.toLocaleString('en-US')}`, sub: 'moved higher in priority',  delay: 130 },
               { label: 'rank decreases', value: `-${result.down.toLocaleString('en-US')}`, sub: 'moved lower in priority',   delay: 200 },
             ].map(({ label, value, sub, delay }) => (
@@ -839,13 +862,12 @@ function SimulationResults({
               justifyContent: 'space-between', borderBottom: `1px solid ${css.border}`,
             }}>
               <span style={{ fontFamily: font.body, fontWeight: 700, fontSize: 13, color: css.textPrimary }}>
-                Top 10 Rank Changes
+                {result.rows.length === 10 ? 'Top 10 Rank Changes' : 'Rank Changes'}
               </span>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 {[
                   { label: 'Promoted',  color: '#5B9BD5'       },
                   { label: 'Demoted',   color: css.danger       },
-                  { label: 'Unchanged', color: css.textTertiary },
                 ].map(({ label, color }) => (
                   <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                     <DotIcon color={color} />
@@ -867,6 +889,9 @@ function SimulationResults({
                 </tr>
               </thead>
               <tbody>
+                {result.rows.length === 0 && (
+                  <tr><td colSpan={6} style={{ ...cell, color: css.textSecondary }}>No loans change rank.</td></tr>
+                )}
                 {result.rows.map((row, i) => (
                   <tr
                     key={row.rank}
@@ -904,7 +929,14 @@ function SimulationResults({
                   Conditions applied to {queue}
                 </div>
                 <div style={{ fontFamily: font.body, fontSize: 12, color: 'var(--brand-dark)' }}>
-                  Live rankings are re-sorting — the queue is marked as actioned on Overview.
+                  Loans now follow this order, and the queue is marked as actioned on Overview.{' '}
+                  <button
+                    type="button"
+                    onClick={onSeeLoans}
+                    style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', fontWeight: 700, color: 'inherit', cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 2 }}
+                  >
+                    See loan order
+                  </button>
                 </div>
               </div>
             </div>
@@ -924,33 +956,37 @@ function SimulationResults({
               <div style={{ display: 'flex', gap: 8 }}>
                 <button
                   onClick={onSave}
-                  disabled={saved}
+                  disabled={saved || blocked}
                   style={{
+                    opacity: blocked ? 0.5 : 1,
                     height: 34, padding: '0 16px', background: saved ? 'var(--brand-light)' : css.surface,
                     border: `1px solid ${saved ? 'var(--brand-mid)' : css.border}`, borderRadius: 6,
                     fontFamily: font.body, fontSize: 12, fontWeight: 600,
-                    color: saved ? 'var(--brand-dark)' : css.textSecondary, cursor: saved ? 'default' : 'pointer',
+                    color: saved ? 'var(--brand-dark)' : css.textSecondary, cursor: blocked ? 'not-allowed' : saved ? 'default' : 'pointer',
                   }}
                 >
                   {saved ? 'Saved ✓' : 'Save'}
                 </button>
                 <button
                   onClick={onShare}
+                  disabled={blocked}
                   style={{
+                    opacity: blocked ? 0.5 : 1,
                     height: 34, padding: '0 16px', background: css.surface,
                     border: `1px solid ${css.border}`, borderRadius: 6,
                     fontFamily: font.body, fontSize: 12, fontWeight: 600,
-                    color: css.textSecondary, cursor: 'pointer',
+                    color: css.textSecondary, cursor: blocked ? 'not-allowed' : 'pointer',
                   }}
                 >
                   Share
                 </button>
                 <button
                   onClick={onApply}
+                  disabled={blocked}
                   style={{
-                    height: 34, padding: '0 16px', background: css.brand, border: 'none',
+                    height: 34, padding: '0 16px', background: blocked ? 'var(--border-light)' : css.brand, border: 'none',
                     borderRadius: 6, fontFamily: font.body, fontSize: 12, fontWeight: 700,
-                    color: 'var(--text-inverse)', cursor: 'pointer',
+                    color: blocked ? css.textTertiary : 'var(--text-inverse)', cursor: blocked ? 'not-allowed' : 'pointer',
                   }}
                 >
                   Apply
@@ -967,7 +1003,7 @@ function SimulationResults({
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function Simulation() {
-  const { selectedQueue, markActioned, simScenarios, setSimScenario } = useQueueContext()
+  const { selectedQueue, markActioned, simScenarios, setSimScenario, appliedRules, applyRules } = useQueueContext()
   const location = useLocation()
   const navigate = useNavigate()
   const queue = selectedQueue
@@ -999,13 +1035,14 @@ export default function Simulation() {
       const parsed = JSON.parse(param) as { label: string; proposed: string }[]
       const hydrated: ConditionData[] = parsed
         .map((c, i) => {
-          const t = TEMPLATES.find((tpl) => tpl.label === c.label)
-          if (!t || typeof c.proposed !== 'string') return null
+          const t = RULES.find((tpl) => tpl.label === c.label)
+          const proposed = t && typeof c.proposed === 'string' ? normalizeThreshold(t.label, c.proposed) : null
+          if (!t || !proposed) return null
           return {
             id: `${t.label}-shared-${i}`,
             label: t.label, type: t.type, attribute: t.attribute,
-            comparator: t.comparator, current: t.current,
-            proposed: c.proposed.slice(0, 40),
+            comparator: t.comparator,
+            proposed,
           }
         })
         .filter((c): c is ConditionData => c !== null)
@@ -1017,17 +1054,26 @@ export default function Simulation() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Rank shifts computed from the actual condition thresholds — editing a
-  // proposed value and re-running produces different results.
-  const result = useMemo(
-    () => runSimulation(queue, conditions.map(c => ({ label: c.label, proposed: c.proposed }))),
-    [queue, conditions]
-  )
+  // What the scenario is compared against: everything applied to this queue so
+  // far, minus this scenario once it has been applied itself — so its results
+  // stay on screen after Apply.
+  const appliedSteps = appliedRules[queue] ?? NO_APPLIED_RULES
+  const base = useMemo(() => (applied ? appliedSteps.slice(0, -1) : appliedSteps), [applied, appliedSteps])
+
+  const result = useMemo(() => runSimulation(queue, conditions, base), [queue, conditions, base])
 
   function showToast(message: string) {
     setToast(message)
     setTimeout(() => setToast(null), 4000)
   }
+
+  // Conditions whose threshold field holds a value that isn't usable yet. Run,
+  // Save, Share and Apply wait until it is fixed or cancelled.
+  const [invalidIds, setInvalidIds] = useState<string[]>([])
+  const hasInvalid = conditions.some((c) => invalidIds.includes(c.id))
+  const setConditionInvalid = useCallback((id: string, invalid: boolean) => {
+    setInvalidIds((ids) => (ids.includes(id) === invalid ? ids : invalid ? [...ids, id] : ids.filter((x) => x !== id)))
+  }, [])
 
   function handleSave() {
     patchScenario({ saved: true })
@@ -1043,6 +1089,7 @@ export default function Simulation() {
   }
 
   function handleApplyConditions() {
+    applyRules(queue, conditions.map(({ label, proposed }) => ({ label, proposed })))
     patchScenario({ applied: true })
     markActioned(queue)
     showToast(`Conditions applied to ${queue}`)
@@ -1076,7 +1123,7 @@ export default function Simulation() {
   }
 
   function handleModify() {
-    patchScenario({ phase: 'build' })
+    patchScenario({ phase: 'build', applied: false })
   }
 
   function handleReset() {
@@ -1084,15 +1131,16 @@ export default function Simulation() {
   }
 
   function addCondition(c: ConditionData) {
-    patchScenario({ conditions: [...conditions, c] })
+    patchScenario({ conditions: [...conditions, c], phase: 'build', saved: false, applied: false })
   }
 
   function removeCondition(id: string) {
-    patchScenario({ conditions: conditions.filter(c => c.id !== id) })
+    patchScenario({ conditions: conditions.filter(c => c.id !== id), phase: 'build', saved: false, applied: false })
   }
 
   function updateProposed(id: string, val: string) {
-    patchScenario({ conditions: conditions.map(c => c.id === id ? { ...c, proposed: val } : c) })
+    if (conditions.some(c => c.id === id && c.proposed === val)) return
+    patchScenario({ conditions: conditions.map(c => c.id === id ? { ...c, proposed: val } : c), phase: 'build', saved: false, applied: false })
   }
 
   return (
@@ -1103,10 +1151,13 @@ export default function Simulation() {
           conditions={conditions}
           phase={phase}
           queue={queue}
+          base={base}
           urgentCount={metrics.urgent}
+          hasInvalid={hasInvalid}
           onAdd={addCondition}
           onRemove={removeCondition}
           onUpdateProposed={updateProposed}
+          onInvalidChange={setConditionInvalid}
           onRun={handleRun}
           onReset={handleReset}
         />
@@ -1120,9 +1171,11 @@ export default function Simulation() {
           resultsKey={resultsKey}
           saved={saved}
           applied={applied}
+          blocked={hasInvalid}
           onSave={handleSave}
           onShare={handleShare}
           onApply={handleApplyConditions}
+          onSeeLoans={() => navigate('/loans', { state: { queue, source: 'applied simulation', from: 'simulation' } })}
           result={result}
         />
       </div>
