@@ -279,6 +279,9 @@ function PerformanceTable({ rows, queue }: { rows: PerfRow[]; queue: string }) {
       borderRadius: 12,
       overflow: 'hidden',
     }}>
+      {/* On a small phone the table keeps a readable width and swipes sideways inside the card. */}
+      <div className="phone-scroll">
+      <div className="table-snug">
       {/* Table header row */}
       <div style={{
         display: 'flex',
@@ -341,6 +344,8 @@ function PerformanceTable({ rows, queue }: { rows: PerfRow[]; queue: string }) {
         <span style={{ fontFamily: font.body, fontSize: 12, color: css.textTertiary }}>
           Showing all {rows.length} specialists on {queue}
         </span>
+      </div>
+      </div>
       </div>
     </div>
   )

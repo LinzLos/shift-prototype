@@ -877,6 +877,8 @@ function SimulationResults({
               </div>
             </div>
 
+            {/* On a phone the table keeps its columns and swipes sideways inside the card. */}
+            <div className="phone-scroll">
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ background: css.surfacePage }}>
@@ -908,6 +910,7 @@ function SimulationResults({
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
 
           {/* Footer CTA */}

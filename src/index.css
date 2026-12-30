@@ -177,6 +177,8 @@
   .kpi-row { overflow-x: auto; max-width: 100%; padding-bottom: 4px; }
   .kpi-row > * { flex: 0 0 220px !important; }
   .phone-scroll { overflow-x: auto; max-width: 100%; }
+  .table-snug { min-width: 340px; } /* a four-column table: fits most phones, swipes on the smallest */
+  .table-wide { min-width: 760px; } /* a table keeps its column widths; its .phone-scroll parent swipes */
   .phone-stack { flex-direction: column; }
   .phone-stack > * { flex: none !important; width: 100%; min-width: 0; }
 

@@ -260,6 +260,7 @@ function RosterTable({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
+        gap: 12,
         borderBottom: `1px solid ${css.border}`,
       }}>
         <span style={{
@@ -293,6 +294,9 @@ function RosterTable({
         </button>
       </div>
 
+      {/* On a phone the columns keep their widths and the table swipes sideways inside the card. */}
+      <div className="phone-scroll">
+      <div className="table-wide">
       {/* Column headers */}
       <div style={{
         display: 'flex',
@@ -360,6 +364,8 @@ function RosterTable({
           </div>
         </div>
       ))}
+      </div>
+      </div>
 
       {/* Footer */}
       <div style={{

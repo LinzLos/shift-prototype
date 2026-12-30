@@ -287,6 +287,9 @@ export default function Loans() {
         background: css.surface, border: `1px solid ${css.border}`,
         borderRadius: 12, overflow: 'hidden',
       }}>
+        {/* On a phone the columns keep a readable width and the table swipes sideways inside the card. */}
+        <div className="phone-scroll">
+        <div className="table-wide">
         {/* Header row */}
         <div style={{
           display: 'grid',
@@ -350,6 +353,8 @@ export default function Loans() {
             </span>
           </div>
         )}
+        </div>
+        </div>
       </div>
     </div>
   )
