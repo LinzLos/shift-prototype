@@ -6,7 +6,6 @@ import Loans from './screens/Loans'
 import Simulation from './screens/Simulation'
 import Roster from './screens/Roster'
 import Performance from './screens/Performance'
-import VizLab from './screens/VizLab'
 import { QueueProvider } from './QueueContext'
 
 export default function App() {
@@ -21,7 +20,6 @@ export default function App() {
             <Route path="/simulation" element={<Simulation />} />
             <Route path="/roster" element={<Roster />} />
             <Route path="/performance" element={<Performance />} />
-            <Route path="/viz-lab" element={<VizLab />} />
           </Routes>
         </Shell>
       </QueueProvider>
