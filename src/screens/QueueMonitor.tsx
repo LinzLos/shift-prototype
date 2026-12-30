@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import RosterModal from '../components/RosterModal'
 import LedgerChart from '../components/LedgerChart'
@@ -55,11 +55,12 @@ function AlertCriticalIcon({ color }: { color: string }) {
 
 // ─── Header Bar ──────────────────────────────────────────────────────────────
 
-function HeaderBar({ queue, activeTab, onTabChange, customLabel, showDatePicker, onDatePickerApply, onDatePickerCancel }: {
+function HeaderBar({ queue, activeTab, onTabChange, customLabel, customRange, showDatePicker, onDatePickerApply, onDatePickerCancel }: {
   queue: string
   activeTab: string
   onTabChange: (tab: string) => void
   customLabel: string | null
+  customRange: { from: string; to: string } | null
   showDatePicker: boolean
   onDatePickerApply: (from: string, to: string) => void
   onDatePickerCancel: () => void
@@ -153,7 +154,7 @@ function HeaderBar({ queue, activeTab, onTabChange, customLabel, showDatePicker,
           )
         })}
         {showDatePicker && (
-          <CustomDatePicker onApply={onDatePickerApply} onCancel={onDatePickerCancel} />
+          <CustomDatePicker initial={customRange} onApply={onDatePickerApply} onCancel={onDatePickerCancel} />
         )}
       </div>
     </div>
@@ -162,9 +163,32 @@ function HeaderBar({ queue, activeTab, onTabChange, customLabel, showDatePicker,
 
 // ─── Custom Date Picker ───────────────────────────────────────────────────────
 
-function CustomDatePicker({ onApply, onCancel }: { onApply: (from: string, to: string) => void; onCancel: () => void }) {
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
+function CustomDatePicker({ initial, onApply, onCancel }: {
+  initial: { from: string; to: string } | null
+  onApply: (from: string, to: string) => void
+  onCancel: () => void
+}) {
+  // Opens showing the range already in force, if there is one.
+  const [from, setFrom] = useState(initial?.from ?? '')
+  const [to, setTo] = useState(initial?.to ?? '')
+  const boxRef = useRef<HTMLDivElement>(null)
+
+  // Escape, or a click anywhere outside the picker, closes it like Cancel does.
+  // A click on a time tab is left to the tab, which closes the picker itself.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') onCancel() }
+    function onPointer(e: PointerEvent) {
+      const target = e.target as Element | null
+      if (!target || boxRef.current?.contains(target) || target.closest('[role="tab"]')) return
+      onCancel()
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPointer)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPointer)
+    }
+  }, [onCancel])
   const canApply = from && to && from <= to
 
   const inputStyle: React.CSSProperties = {
@@ -189,6 +213,7 @@ function CustomDatePicker({ onApply, onCancel }: { onApply: (from: string, to: s
       display: 'flex', flexDirection: 'column', gap: 12,
       minWidth: 240,
     }}
+      ref={boxRef}
       className="modal-enter"
       onClick={(e) => e.stopPropagation()}
     >
@@ -834,6 +859,14 @@ function CapacityCard({ queue, onReassign, transferred, movedAway, isRealTime, c
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
+/** "Mar 10" for a picked day. */
+function formatDate(iso: string) {
+  // A date field gives a plain day (YYYY-MM-DD), which JavaScript reads as UTC.
+  // Format it in UTC too, or the label shows the day before in US time zones.
+  const d = new Date(iso)
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+}
+
 export default function QueueMonitor() {
   const location = useLocation()
   const navigate = useNavigate()
@@ -855,7 +888,8 @@ export default function QueueMonitor() {
   }, [routeQueue])
   const [showModal, setShowModal] = useState(false)
   const { toast, showToast, dismissToast } = useToast()
-  const [showDatePicker, setShowDatePicker] = useState(false)
+  // The date picker belongs to the queue it was opened on, so switching queue closes it.
+  const [pickerQueue, setPickerQueue] = useState<string | null>(null)
   const [capacityHighlight, setCapacityHighlight] = useState(false)
   const capacityCardRef = useRef<HTMLDivElement>(null)
   const reassignButtonRef = useRef<HTMLButtonElement>(null)
@@ -863,9 +897,12 @@ export default function QueueMonitor() {
 
   // Time-range selection lives in context so leaving for a drill-down and
   // coming back doesn't reset it.
-  const prefs = monitorPrefs[queue] ?? { activeTab: 'Real Time', customLabel: null }
+  const prefs = monitorPrefs[queue] ?? { activeTab: 'Real Time', customRange: null }
   const activeTab = prefs.activeTab
-  const customLabel = prefs.customLabel
+  const showDatePicker = pickerQueue === queue
+  // The range and its label exist only while Custom is the active tab.
+  const customRange = activeTab === 'Custom' ? prefs.customRange : null
+  const customLabel = customRange ? `${formatDate(customRange.from)} – ${formatDate(customRange.to)}` : null
   const isRealTime = activeTab === 'Real Time'
   // Only this queue's arrivals show here — the ledger keys transfers by target.
   const transferred = transfersInto(queue, reassignments)
@@ -873,26 +910,23 @@ export default function QueueMonitor() {
 
   const period = getPeriodData(queue, (PERIOD_KEYS as string[]).includes(activeTab) ? activeTab as PeriodKey : 'Custom')
 
-  function formatDate(iso: string) {
-    // A date field gives a plain day (YYYY-MM-DD), which JavaScript reads as UTC.
-    // Format it in UTC too, or the label shows the day before in US time zones.
-    const d = new Date(iso)
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
-  }
-
   function handleTabChange(tab: string) {
     if (tab === 'Custom') {
-      setShowDatePicker(true)
+      // Clicking Custom while its picker is open closes it again.
+      setPickerQueue(showDatePicker ? null : queue)
     } else {
-      setShowDatePicker(false)
-      setMonitorPrefs(queue, { activeTab: tab, customLabel })
+      // Any other tab closes the picker and drops the custom range.
+      setPickerQueue(null)
+      setMonitorPrefs(queue, { activeTab: tab, customRange: null })
     }
   }
 
   function handleDateApply(from: string, to: string) {
-    setShowDatePicker(false)
-    setMonitorPrefs(queue, { activeTab: 'Custom', customLabel: `${formatDate(from)} – ${formatDate(to)}` })
+    setPickerQueue(null)
+    setMonitorPrefs(queue, { activeTab: 'Custom', customRange: { from, to } })
   }
+
+  const closeDatePicker = useCallback(() => setPickerQueue(null), [])
 
   // The alert CTA points at the canonical control instead of duplicating it:
   // scroll the Capacity card into view, flash it, and put focus on its
@@ -919,9 +953,10 @@ export default function QueueMonitor() {
         activeTab={activeTab}
         onTabChange={handleTabChange}
         customLabel={customLabel}
+        customRange={customRange}
         showDatePicker={showDatePicker}
         onDatePickerApply={handleDateApply}
-        onDatePickerCancel={() => setShowDatePicker(false)}
+        onDatePickerCancel={closeDatePicker}
       />
       {!isRealTime && <HistoricalBanner tab={customLabel ?? activeTab} />}
 
