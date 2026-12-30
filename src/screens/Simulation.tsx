@@ -990,7 +990,7 @@ function SimulationResults({
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function Simulation() {
-  const { selectedQueue, setSelectedQueue, markActioned, simScenarios, setSimScenario, appliedRules, applyRules } = useQueueContext()
+  const { selectedQueue, setSelectedQueue, simScenarios, setSimScenario, appliedRules, applyRules } = useQueueContext()
   const location = useLocation()
   const navigate = useNavigate()
   const queue = selectedQueue
@@ -1082,7 +1082,6 @@ export default function Simulation() {
   function handleApplyConditions() {
     applyRules(queue, conditions.map(({ label, proposed }) => ({ label, proposed })))
     patchScenario({ applied: true })
-    markActioned(queue)
     showToast(`Conditions applied to ${queue}`)
   }
 

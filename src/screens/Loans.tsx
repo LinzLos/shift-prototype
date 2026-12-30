@@ -3,7 +3,9 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { LOAN_STAGES, poolHash } from '../data/queues'
 import { RULES, formatThreshold } from '../data/rules'
 import { NO_APPLIED_RULES, currentThreshold, rankLoans } from '../data/simulation'
-import { transfersInto, transfersOutOf, useQueueContext } from '../queueState'
+import { useQueueContext } from '../queueState'
+import { leftFrom } from '../data/ledger'
+import { teamNow } from '../data/team'
 import { css, font } from '../theme'
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
@@ -120,10 +122,9 @@ export default function Loans() {
   // Loans follow the move ledger: when someone is moved off this queue, their
   // loans pass to the people working it now (arrivals included).
   const LOANS = useMemo(() => {
-    const gone = new Set(transfersOutOf(queue, reassignments))
+    const gone = new Set(leftFrom(queue, reassignments))
     if (gone.size === 0) return ranked
-    const names = [...new Set(ranked.map((l) => l.specialist))]
-    const here = [...names.filter((n) => !gone.has(n)), ...transfersInto(queue, reassignments)]
+    const here = teamNow(queue, reassignments).map((p) => p.name)
     // The new owner is chosen from the loan's own id, not its place in the
     // list, so a loan keeps the same owner when the ranking changes.
     return ranked.map((l) => gone.has(l.specialist)

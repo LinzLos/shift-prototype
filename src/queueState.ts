@@ -1,11 +1,15 @@
 // Shared queue state for every screen: the context, its types and defaults, and the hook that reads it.
 import { createContext, useContext } from 'react'
+import type { Move } from './data/ledger'
+import type { PeriodKey } from './data/queues'
 import type { ConditionData, SimCondition } from './data/simulation'
 
-// Which time range Queue Monitor shows for a queue. `customRange` holds the
-// two picked days (YYYY-MM-DD) and exists only while the Custom tab is the
-// active one; choosing any other tab clears it.
-export type MonitorPrefs = { activeTab: string; customRange: { from: string; to: string } | null }
+// Which time range Queue Monitor shows for a queue. The two picked days
+// (YYYY-MM-DD) can only exist together with the Custom tab: the type itself
+// rules out a range that outlives its tab.
+export type MonitorPrefs =
+  | { activeTab: Exclude<PeriodKey, 'Custom'>; customRange: null }
+  | { activeTab: 'Custom'; customRange: { from: string; to: string } }
 
 // A saved Simulation scenario — kept per queue so drilling into Loans (or any
 // navigation) and coming back never destroys the user's in-progress work.
@@ -28,19 +32,18 @@ export type QueueContextType = {
   // but syncs this on mount.
   selectedQueue: string
   setSelectedQueue: (queue: string) => void
+  // Queues that have been acted on this session. Worked out from the move
+  // ledger and the applied rules, never stored, so it cannot disagree with them.
   actioned: string[]
-  markActioned: (queue: string) => void
   // Overview's starred queues and chosen filter. Kept here so they last for the
   // session; kept on the screen they were lost every time you opened a queue.
   favorites: string[]
   toggleFavorite: (queue: string) => void
   overviewFilter: string
   setOverviewFilter: (filter: string) => void
-  // Reassignment ledger: who moved where this session. Each entry is keyed by
-  // the queue the person left plus their name (see moveKey), because the same
-  // name can appear on several queues. One ledger drives every surface, so a
-  // transfer adds to exactly its target queue and takes from exactly its source.
-  reassignments: Record<string, string>
+  // The move ledger: who was moved where this session (see data/ledger.ts).
+  // Screens do not read this list themselves; they ask teamNow() or a ledger helper.
+  reassignments: Move[]
   applyTransfer: (names: string[], source: string, target: string) => void
   // Queue Monitor view state (time range) per queue — leaving and coming back
   // must not silently reset the user's selection.
@@ -60,12 +63,11 @@ export const QueueContext = createContext<QueueContextType>({
   selectedQueue: 'Refinance',
   setSelectedQueue: () => {},
   actioned: [],
-  markActioned: () => {},
   favorites: [],
   toggleFavorite: () => {},
   overviewFilter: 'Favorites',
   setOverviewFilter: () => {},
-  reassignments: {},
+  reassignments: [],
   applyTransfer: () => {},
   monitorPrefs: {},
   setMonitorPrefs: () => {},
@@ -74,30 +76,5 @@ export const QueueContext = createContext<QueueContextType>({
   appliedRules: {},
   applyRules: () => {},
 })
-
-/** The ledger key for one person leaving one queue. */
-export function moveKey(source: string, name: string): string {
-  return `${source}::${name}`
-}
-
-/** Where `name` works now: the queue they were moved to, or `source` if they were not moved. */
-export function currentQueue(reassignments: Record<string, string>, source: string, name: string): string {
-  return reassignments[moveKey(source, name)] ?? source
-}
-
-/** Names transferred INTO `queue` this session, per the ledger. */
-export function transfersInto(queue: string, reassignments: Record<string, string>): string[] {
-  return Object.entries(reassignments)
-    .filter(([, target]) => target === queue)
-    .map(([key]) => key.slice(key.indexOf('::') + 2))
-}
-
-/** Names moved OUT of `queue` this session, per the ledger. */
-export function transfersOutOf(queue: string, reassignments: Record<string, string>): string[] {
-  const prefix = moveKey(queue, '')
-  return Object.entries(reassignments)
-    .filter(([key, target]) => key.startsWith(prefix) && target !== queue)
-    .map(([key]) => key.slice(prefix.length))
-}
 
 export function useQueueContext() { return useContext(QueueContext) }

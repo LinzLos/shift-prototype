@@ -9,7 +9,7 @@
 // from the shared FILL_NAMES pool so switching queues does not land on an empty
 // Roster. (A queue can still be emptied by moving its whole team; Performance handles that.) Same queue → same names/numbers.
 
-import { moveKey } from '../queueState'
+import { arrivalsTo, hasMoved, whereNow, type Move } from './ledger'
 import { getMetrics, getWorkloads, poolHash, queues } from './queues'
 
 export type TeamMember = {
@@ -119,6 +119,24 @@ export function rosterFor(queue: string): TeamMember[] {
   })
 }
 
+/** One person on a queue right now. Arrivals have no stats for this queue yet, so `member` is null. */
+export type PersonNow = { name: string; member: TeamMember | null; isNew: boolean; from: string | null }
+
+/**
+ * Who is on `queue` right now: its roster minus anyone moved away, plus anyone
+ * moved in this session (listed first). EVERY screen that shows or counts a
+ * queue's people reads this, so they cannot disagree about who is there.
+ */
+export function teamNow(queue: string, moves: Move[]): PersonNow[] {
+  const stayed = rosterFor(queue).filter((m) => whereNow(moves, queue, m.name) === queue)
+  const here = new Set(stayed.map((m) => m.name))
+  const arrivals = arrivalsTo(queue, moves).filter((a) => !here.has(a.name))
+  return [
+    ...arrivals.map((a) => ({ name: a.name, member: null, isNew: true, from: a.from })),
+    ...stayed.map((m) => ({ name: m.name, member: m, isNew: false, from: null })),
+  ]
+}
+
 /**
  * People cross-trained on `queue` but assigned elsewhere. Real for canonical
  * queues, borrowed (up to 3 people from other queues' own rosters) for the rest —
@@ -184,8 +202,8 @@ function sourceStatusFor(queue: string): { health: QueueHealth; capacityPct: num
  * counts as "M more trained" — minus anyone the reassignment ledger says has
  * already been moved (to anywhere).
  */
-export function getSourceQueues(target: string, reassignments: Record<string, string>): SourceQueue[] {
-  const candidates = trainedElsewhereFor(target).filter((m) => !(moveKey(m.assignedQueue, m.name) in reassignments))
+export function getSourceQueues(target: string, moves: Move[]): SourceQueue[] {
+  const candidates = trainedElsewhereFor(target).filter((m) => !hasMoved(moves, m.assignedQueue, m.name))
   const byQueue = new Map<string, TeamMember[]>()
   for (const c of candidates) {
     const list = byQueue.get(c.assignedQueue) ?? []

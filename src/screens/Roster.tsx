@@ -4,7 +4,8 @@ import Toast from '../components/Toast'
 import { useToast } from '../components/useToast'
 import LiveIndicator from '../components/LiveIndicator'
 import QueueSelector from '../components/QueueSelector'
-import { currentQueue, useQueueContext } from '../queueState'
+import { useQueueContext } from '../queueState'
+import { whereNow, type Move } from '../data/ledger'
 import { getMetrics, getWorkloads } from '../data/queues'
 import { rosterFor, trainedElsewhereFor, type TeamMember } from '../data/team'
 import { css, font } from '../theme'
@@ -163,7 +164,7 @@ type RosterRow = {
   isNew: boolean
 }
 
-function buildRows(reassignments: Record<string, string>, queue: string): RosterRow[] {
+function buildRows(moves: Move[], queue: string): RosterRow[] {
   // Scope: everyone assigned to or trained for the selected queue. rosterFor
   // and trainedElsewhereFor synthesize plausible data for queues the canonical
   // team doesn't staff, so switching queues never leaves this table empty.
@@ -185,11 +186,11 @@ function buildRows(reassignments: Record<string, string>, queue: string): Roster
     // queue is no longer available here, so they leave this list (the move
     // dialog stops offering them at the same moment).
     .filter((m) => {
-      const now = currentQueue(reassignments, m.assignedQueue, m.name)
+      const now = whereNow(moves, m.assignedQueue, m.name)
       return m.assignedQueue === queue || now === queue || now === m.assignedQueue
     })
     .map((m: TeamMember): RosterRow => {
-      const effectiveQueue = currentQueue(reassignments, m.assignedQueue, m.name)
+      const effectiveQueue = whereNow(moves, m.assignedQueue, m.name)
       const moved = effectiveQueue !== m.assignedQueue
       // Synthetic trained-elsewhere folks may not appear in their home queue's
       // padded workload list — fall back to that queue's average load rather
@@ -379,13 +380,12 @@ function RosterTable({
 export default function Roster() {
   const [showModal, setShowModal] = useState(false)
   const { toast, showToast, dismissToast } = useToast()
-  const { selectedQueue, reassignments, applyTransfer, markActioned } = useQueueContext()
+  const { selectedQueue, reassignments, applyTransfer } = useQueueContext()
   const rows = buildRows(reassignments, selectedQueue)
 
   function handleApply(count: number, source: string, names: string[]) {
     setShowModal(false)
     applyTransfer(names, source, selectedQueue)
-    markActioned(selectedQueue)
     showToast(`${count} specialist${count !== 1 ? 's' : ''} moved from ${source} to ${selectedQueue}`)
   }
 

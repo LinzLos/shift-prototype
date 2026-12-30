@@ -1,9 +1,9 @@
 import LedgerChart from '../components/LedgerChart'
 import LiveIndicator from '../components/LiveIndicator'
 import QueueSelector from '../components/QueueSelector'
-import { currentQueue, transfersInto, useQueueContext } from '../queueState'
+import { useQueueContext } from '../queueState'
 import { getMetrics } from '../data/queues'
-import { rosterFor, DAILY_TARGET } from '../data/team'
+import { DAILY_TARGET, teamNow } from '../data/team'
 import { css, font } from '../theme'
 
 // How far through the workday "Now" sits — shared by the chart's target-pace
@@ -340,10 +340,11 @@ const NO_TEAM_NOTE = 'No specialists with completed work today'
 
 export default function Performance() {
   const { selectedQueue, reassignments } = useQueueContext()
-  // Ledger-applied roster: departures drop off, this session's arrivals are
-  // prepended (with no stats yet) — only for the queue they moved TO.
-  const members = rosterFor(selectedQueue).filter((m) => currentQueue(reassignments, selectedQueue, m.name) === selectedQueue)
-  const arrivals = transfersInto(selectedQueue, reassignments).filter((n) => !members.some((m) => m.name === n))
+  // Who is on the queue now. People who were here all day have stats; this
+  // session's arrivals are listed first, with no stats yet.
+  const team = teamNow(selectedQueue, reassignments)
+  const members = team.flatMap((p) => (p.member ? [p.member] : []))
+  const arrivals = team.filter((p) => p.isNew).map((p) => p.name)
   // The handle-time target is the selected queue's own target — the same one
   // Queue Monitor judges this queue against.
   const targetHours = getMetrics(selectedQueue).targetHours
