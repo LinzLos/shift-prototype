@@ -449,7 +449,7 @@ function AlertsCard({ onReassign, onRoster, onLoans, transferred, isRealTime, pe
             >
               <div style={{ marginTop: 2, flexShrink: 0 }}>
                 <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                  <circle cx="5" cy="5" r="4.5" fill="#629460" />
+                  <circle cx="5" cy="5" r="4.5" fill="var(--success)" />
                   <path d="M3 5L4.5 6.5L7.5 3.5" stroke="white" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
@@ -764,7 +764,7 @@ function CapacityCard({ queue, onReassign, transferred, movedAway, isRealTime, c
           display: 'flex', alignItems: 'flex-start', gap: 7,
         }}>
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style={{ flexShrink: 0, marginTop: 1 }}>
-            <circle cx="7" cy="7" r="6" fill="#629460" />
+            <circle cx="7" cy="7" r="6" fill="var(--success)" />
             <path d="M4.5 7L6.5 9L9.5 5" stroke="white" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <span style={{ fontFamily: font.body, fontSize: 11, fontWeight: 500, color: 'var(--brand-dark)', lineHeight: 1.5 }}>

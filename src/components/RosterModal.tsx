@@ -26,7 +26,7 @@ const font = {
 function CheckCircleIcon() {
   return (
     <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-      <circle cx="16" cy="16" r="13" fill="#629460" />
+      <circle cx="16" cy="16" r="13" fill="var(--success)" />
       <path d="M10 16L14 20L22 12" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
@@ -35,8 +35,8 @@ function CheckCircleIcon() {
 function PlusCircleIcon() {
   return (
     <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-      <circle cx="16" cy="16" r="12.5" stroke="#629460" strokeWidth="1.5" fill="none" />
-      <path d="M16 11V21M11 16H21" stroke="#629460" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="16" cy="16" r="12.5" stroke="var(--success)" strokeWidth="1.5" fill="none" />
+      <path d="M16 11V21M11 16H21" stroke="var(--success)" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   )
 }
@@ -44,9 +44,9 @@ function PlusCircleIcon() {
 function MinusCircleIcon() {
   return (
     <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-      <circle cx="16" cy="16" r="13" fill="#CE430A" opacity="0.12" />
-      <circle cx="16" cy="16" r="12.5" stroke="#CE430A" strokeWidth="1" fill="none" />
-      <path d="M11 16H21" stroke="#CE430A" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="16" cy="16" r="13" fill="var(--danger)" opacity="0.12" />
+      <circle cx="16" cy="16" r="12.5" stroke="var(--danger)" strokeWidth="1" fill="none" />
+      <path d="M11 16H21" stroke="var(--danger)" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   )
 }
@@ -333,7 +333,7 @@ function SourceQueuePicker({
                 </span>
                 {q.warningReason && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 2 }}>
-                    <WarningIcon color={q.health === 'at-risk' ? '#CE430A' : '#8a5c00'} />
+                    <WarningIcon color={q.health === 'at-risk' ? 'var(--danger)' : '#8a5c00'} />
                     <span style={{
                       fontFamily: font.body, fontSize: 10,
                       color: q.health === 'at-risk' ? 'var(--danger)' : '#8a5c00',
@@ -375,7 +375,7 @@ function AISuggestionBanner({ reason }: { reason: string }) {
 // ─── Source Warning Banner ────────────────────────────────────────────────────
 
 function SourceWarningBanner({ reason, health }: { reason: string; health: QueueHealth }) {
-  const color = health === 'at-risk' ? '#CE430A' : '#8a5c00'
+  const color = health === 'at-risk' ? 'var(--danger)' : '#8a5c00'
   const bg = health === 'at-risk' ? 'rgba(206,67,10,0.06)' : 'var(--warning-light)'
   const border = health === 'at-risk' ? 'rgba(206,67,10,0.2)' : 'var(--warning-mid)'
   return (
