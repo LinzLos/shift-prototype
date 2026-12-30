@@ -120,7 +120,8 @@ function HeaderBar({ queue, activeTab, onTabChange, customLabel, showDatePicker,
 
       <div style={{ position: 'relative', display: 'flex', height: 38 }} role="tablist" aria-label="Time range">
         {PERIOD_KEYS.map((tab, i) => {
-          const isActive = tab === activeTab
+          // While the date picker is open, Custom is the tab being chosen, so it is the one lit.
+          const isActive = showDatePicker ? tab === 'Custom' : tab === activeTab
           const isRTTab = tab === 'Real Time'
           const isFirst = i === 0
           const isLast = i === PERIOD_KEYS.length - 1
@@ -187,6 +188,8 @@ function CustomDatePicker({ onApply, onCancel }: { onApply: (from: string, to: s
     width: '100%', border: `1px solid ${css.border}`, borderRadius: 6,
     padding: '6px 8px', fontFamily: font.body, fontSize: 12,
     color: css.textPrimary, background: css.surface, outline: 'none',
+    // iOS gives date fields their own width; these keep them inside the box.
+    display: 'block', minWidth: 0, maxWidth: '100%', WebkitAppearance: 'none', appearance: 'none', minHeight: 30,
   }
   const labelStyle: React.CSSProperties = {
     fontFamily: font.body, fontSize: 9, fontWeight: 600,

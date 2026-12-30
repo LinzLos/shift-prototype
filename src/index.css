@@ -180,6 +180,18 @@
   .table-snug { min-width: 340px; } /* a four-column table: fits most phones, swipes on the smallest */
   .table-wide { min-width: 760px; } /* a table keeps its column widths; its .phone-scroll parent swipes */
   .phone-stack { flex-direction: column; }
+  /* Menus drop below the whole header card, so they are as wide as the screen allows and never run off an edge. */
+  .screen-header { position: relative; }
+  .queue-select, .live-wrap { position: static !important; }
+  .queue-menu { left: 0 !important; right: 0; min-width: 0 !important; max-height: min(400px, 50vh) !important; }
+  .live-tip { left: 0 !important; right: auto !important; }
+  /* The move-specialists dialog scrolls, with its parts stacked. */
+  .modal-overlay { align-items: flex-start !important; overflow-y: auto; padding: 16px; }
+  .modal-dialog { width: 100% !important; max-width: 100% !important; padding: 20px !important; }
+  .modal-summary { flex-direction: column; }
+  .modal-summary > * { flex: none !important; }
+  /* The toast sits above the bottom bar and wraps instead of running off the sides. */
+  .toast { bottom: 80px !important; white-space: normal !important; width: max-content; max-width: calc(100vw - 32px); }
   .phone-stack > * { flex: none !important; width: 100%; min-width: 0; }
 
   .shell-bar-theme {
