@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { LOAN_STAGES } from '../data/queues'
 import { RULES, formatThreshold } from '../data/rules'
 import { NO_APPLIED_RULES, currentThreshold, rankLoans } from '../data/simulation'
-import { useQueueContext } from '../queueState'
+import { transfersInto, transfersOutOf, useQueueContext } from '../queueState'
 import { css, font } from '../theme'
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
@@ -92,7 +92,7 @@ function Chip({ label, active, onClick, removable }: {
 export default function Loans() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { selectedQueue, setSelectedQueue, appliedRules } = useQueueContext()
+  const { selectedQueue, setSelectedQueue, appliedRules, reassignments } = useQueueContext()
   const state = (location.state as { queue?: string; days?: number; label?: string; source?: string; from?: string } | null) ?? null
   const queue = state?.queue ?? selectedQueue
   const sourceLabel = state?.source ?? null
@@ -116,7 +116,19 @@ export default function Loans() {
   // Every loan in the queue that opened this drill-down, in the same priority
   // order Simulation uses — so an applied scenario reorders this table.
   const applied = appliedRules[queue] ?? NO_APPLIED_RULES
-  const LOANS = useMemo(() => rankLoans(queue, applied), [queue, applied])
+  const ranked = useMemo(() => rankLoans(queue, applied), [queue, applied])
+  // Loans follow the move ledger: when someone is moved off this queue, their
+  // loans pass to the people working it now (arrivals included), in turn.
+  const LOANS = useMemo(() => {
+    const gone = new Set(transfersOutOf(queue, reassignments))
+    if (gone.size === 0) return ranked
+    const names = [...new Set(ranked.map((l) => l.specialist))]
+    const here = [...names.filter((n) => !gone.has(n)), ...transfersInto(queue, reassignments)]
+    let turn = 0
+    return ranked.map((l) => gone.has(l.specialist)
+      ? { ...l, specialist: here.length > 0 ? here[turn++ % here.length] : 'Unassigned' }
+      : l)
+  }, [ranked, queue, reassignments])
   const changedRules = RULES.filter((r) => currentThreshold(r, applied) !== r.live)
 
   const filtered = useMemo(() => {

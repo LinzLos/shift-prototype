@@ -393,7 +393,7 @@ export default function Performance() {
         <KpiCard
           label="Team Target"
           value={hasTeam ? `${teamTargetPct}%` : '—'}
-          sub={hasTeam ? `${onTarget} of ${members.length} members on target` : NO_TEAM_NOTE}
+          sub={hasTeam ? `${onTarget} of ${members.length} members on target${arrivals.length > 0 ? ` · ${arrivals.length} new today` : ''}` : NO_TEAM_NOTE}
           scopePill="Today only"
         />
       </div>

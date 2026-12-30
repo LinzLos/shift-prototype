@@ -9,8 +9,9 @@ export type MonitorPrefs = { activeTab: string; customRange: { from: string; to:
 
 // A saved Simulation scenario — kept per queue so drilling into Loans (or any
 // navigation) and coming back never destroys the user's in-progress work.
-// 'running' is deliberately not a persisted phase; a run in flight resumes as
-// its result.
+// 'running' is deliberately not a persisted phase: pressing Run records
+// 'results' straight away and the progress bar is only shown on top of it, so
+// a run in flight resumes as its result.
 export type SimScenario = {
   conditions: ConditionData[]
   phase: 'build' | 'results'

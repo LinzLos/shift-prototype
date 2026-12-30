@@ -757,7 +757,7 @@ function RosterModalBody({ target = 'Refinance', onClose, onApply }: RosterModal
             No specialists left to transfer
           </span>
           <span style={{ fontFamily: font.body, fontSize: 13, color: css.textSecondary, lineHeight: 1.5 }}>
-            Every specialist cross-trained for {target} has already been moved in.
+            Every specialist cross-trained for {target} has already been moved.
           </span>
           <button onClick={onClose} style={{
             alignSelf: 'flex-end', height: 34, padding: '0 20px',
