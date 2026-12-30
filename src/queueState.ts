@@ -29,6 +29,12 @@ export type QueueContextType = {
   setSelectedQueue: (queue: string) => void
   actioned: string[]
   markActioned: (queue: string) => void
+  // Overview's starred queues and chosen filter. Kept here so they last for the
+  // session; kept on the screen they were lost every time you opened a queue.
+  favorites: string[]
+  toggleFavorite: (queue: string) => void
+  overviewFilter: string
+  setOverviewFilter: (filter: string) => void
   // Reassignment ledger: who moved where this session. Each entry is keyed by
   // the queue the person left plus their name (see moveKey), because the same
   // name can appear on several queues. One ledger drives every surface, so a
@@ -54,6 +60,10 @@ export const QueueContext = createContext<QueueContextType>({
   setSelectedQueue: () => {},
   actioned: [],
   markActioned: () => {},
+  favorites: [],
+  toggleFavorite: () => {},
+  overviewFilter: 'Favorites',
+  setOverviewFilter: () => {},
   reassignments: {},
   applyTransfer: () => {},
   monitorPrefs: {},

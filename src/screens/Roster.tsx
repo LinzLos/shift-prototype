@@ -180,23 +180,33 @@ function buildRows(reassignments: Record<string, string>, queue: string): Roster
   for (const q of queuesInvolved) {
     for (const w of getWorkloads(q)) loadByName.set(`${q}:${w.name}`, w.loans)
   }
-  const rows = relevant.map((m: TeamMember): RosterRow => {
-    const effectiveQueue = currentQueue(reassignments, m.assignedQueue, m.name)
-    const isNew = effectiveQueue !== m.assignedQueue
-    // Synthetic trained-elsewhere folks may not appear in their home queue's
-    // padded workload list — fall back to that queue's average load rather
-    // than rendering a contradictory "Just assigned" beside "N days".
-    const homeMetrics = getMetrics(m.assignedQueue)
-    const fallbackLoad = Math.max(1, Math.round(homeMetrics.active / homeMetrics.specialistCount))
-    return {
-      name: m.name,
-      days: isNew ? 0 : m.daysInQueue,
-      loans: isNew ? null : loadByName.get(`${m.assignedQueue}:${m.name}`) ?? fallbackLoad,
-      assignedQueue: effectiveQueue,
-      trainedQueues: m.trainedQueues,
-      isNew,
-    }
-  })
+  const rows = relevant
+    // Someone borrowed from another queue who has since been moved to a third
+    // queue is no longer available here, so they leave this list (the move
+    // dialog stops offering them at the same moment).
+    .filter((m) => {
+      const now = currentQueue(reassignments, m.assignedQueue, m.name)
+      return m.assignedQueue === queue || now === queue || now === m.assignedQueue
+    })
+    .map((m: TeamMember): RosterRow => {
+      const effectiveQueue = currentQueue(reassignments, m.assignedQueue, m.name)
+      const moved = effectiveQueue !== m.assignedQueue
+      // Synthetic trained-elsewhere folks may not appear in their home queue's
+      // padded workload list — fall back to that queue's average load rather
+      // than rendering a contradictory "Just assigned" beside "N days".
+      const homeMetrics = getMetrics(m.assignedQueue)
+      const fallbackLoad = Math.max(1, Math.round(homeMetrics.active / homeMetrics.specialistCount))
+      return {
+        name: m.name,
+        days: moved ? 0 : m.daysInQueue,
+        loans: moved ? null : loadByName.get(`${m.assignedQueue}:${m.name}`) ?? fallbackLoad,
+        assignedQueue: effectiveQueue,
+        // Whoever works a queue is trained for it, so the list always includes where they are now.
+        trainedQueues: m.trainedQueues.includes(effectiveQueue) ? m.trainedQueues : [...m.trainedQueues, effectiveQueue],
+        // NEW marks an arrival on the queue being viewed, not a move somewhere else.
+        isNew: moved && effectiveQueue === queue,
+      }
+    })
   // Assigned to the selected queue first (new arrivals at the top), then trained-elsewhere.
   return rows.sort((a, b) => {
     if (a.isNew !== b.isNew) return a.isNew ? -1 : 1

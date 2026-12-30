@@ -10,7 +10,7 @@
 // Roster. (A queue can still be emptied by moving its whole team; Performance handles that.) Same queue → same names/numbers.
 
 import { moveKey } from '../queueState'
-import { FILL_NAMES, getMetrics, getWorkloads, poolHash, queues } from './queues'
+import { getMetrics, getWorkloads, poolHash, queues } from './queues'
 
 export type TeamMember = {
   name: string
@@ -121,7 +121,7 @@ export function rosterFor(queue: string): TeamMember[] {
 
 /**
  * People cross-trained on `queue` but assigned elsewhere. Real for canonical
- * queues, synthesized (3 pool names anchored to nearby queues) for the rest —
+ * queues, borrowed (up to 3 people from other queues' own rosters) for the rest —
  * so the Roster table's "N assigned · M trained" line never reads " · 0 more
  * trained" on a queue that would look barren. This is ALSO the reassign
  * modal's candidate pool (see getSourceQueues), so the table's trained count
@@ -130,23 +130,23 @@ export function rosterFor(queue: string): TeamMember[] {
 export function trainedElsewhereFor(queue: string): TeamMember[] {
   const real = team.filter((m) => m.assignedQueue !== queue && m.trainedQueues.includes(queue))
   if (real.length > 0) return real
-  const metrics = getMetrics(queue)
-  const roster = rosterFor(queue)
-  const taken = new Set(roster.map((m) => m.name))
+  // No real cross-trained people for this queue, so borrow up to three from
+  // other queues' actual rosters. Each one really is on their home queue, so
+  // moving them takes a person off that queue's lists and counts.
+  const taken = new Set(rosterFor(queue).map((m) => m.name))
+  const realNames = new Set(team.map((m) => m.name))
   const otherTitles = queues.map((q) => q.title).filter((t) => t !== queue)
-  const offset = poolHash(`${queue}::trained`) % FILL_NAMES.length
+  const start = poolHash(`${queue}::trained`)
   const picks: TeamMember[] = []
-  for (let i = 0; picks.length < 3 && i < FILL_NAMES.length; i++) {
-    const name = FILL_NAMES[(offset + i) % FILL_NAMES.length]
-    if (taken.has(name)) continue
-    const home = otherTitles.length
-      ? otherTitles[poolHash(`${queue}::home::${name}`) % otherTitles.length]
-      : queue
-    picks.push({
-      ...syntheticMember(queue, name, metrics.processHours, roster.length + picks.length),
-      assignedQueue: home,
-      trainedQueues: [home, queue],
-    })
+  for (let i = 0; picks.length < 3 && i < otherTitles.length; i++) {
+    const home = otherTitles[(start + i * 7) % otherTitles.length]
+    // Real team members keep the training the roster data gives them.
+    const candidates = rosterFor(home).filter((m) => !realNames.has(m.name) && !taken.has(m.name))
+    if (candidates.length === 0) continue
+    const member = candidates[poolHash(`${queue}::home::${home}`) % candidates.length]
+    taken.add(member.name)
+    // They keep the training their home roster lists, plus this queue.
+    picks.push({ ...member, assignedQueue: home, trainedQueues: member.trainedQueues.includes(queue) ? member.trainedQueues : [...member.trainedQueues, queue] })
   }
   return picks
 }

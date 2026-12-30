@@ -684,17 +684,28 @@ function SpecialistRow({ name, loans, fill, queue, isNew = false }: { name: stri
   )
 }
 
+// The load each specialist is meant to carry. The capacity gap is measured against it.
+const TARGET_LOAD = 85
+
 function CapacityCard({ queue, onReassign, transferred, movedAway, isRealTime, capacityData, highlight, cardRef, buttonRef }: { queue: string; onReassign: () => void; transferred: string[]; movedAway: string[]; isRealTime: boolean; capacityData: PeriodData['capacity']; highlight: boolean; cardRef: React.Ref<HTMLDivElement>; buttonRef: React.Ref<HTMLButtonElement> }) {
   const [search, setSearch] = useState('')
-  // Ledger-applied: specialists reassigned away from this queue drop off;
-  // this session's arrivals are pinned on top as NEW.
-  const workloads = getWorkloads(queue).filter((w) => !movedAway.includes(w.name))
-  const activeCount = workloads.length + transferred.length
-  const capacityGap = Math.max(0, capacityData.gap - transferred.length * 5)
+  // One list, worked out from the move ledger: people moved away drop off, and
+  // this session's arrivals are pinned on top as NEW. Arrivals belong to the
+  // live view only; a historical range shows the team as it was.
+  const base = getWorkloads(queue)
+  const arrivals = isRealTime ? transferred : []
+  const stayed = isRealTime ? base.filter((w) => !movedAway.includes(w.name)) : base
+  const people = [
+    ...arrivals.map((name) => ({ name, loans: null as number | null, fill: 0, isNew: true })),
+    ...stayed.map((w) => ({ name: w.name, loans: w.loans as number | null, fill: w.fill, isNew: false })),
+  ]
+  const activeCount = people.length
+  // Load and gap follow the headcount: the same loans spread over the people
+  // here now. capacityData.load is the figure for the original team.
+  const load = activeCount > 0 ? Math.round((capacityData.load * base.length) / activeCount) : null
+  const capacityGap = load === null ? 0 : Math.max(0, load - TARGET_LOAD)
   const gapAtRisk = capacityGap > 30
-  const filtered = workloads.filter((s) =>
-    s.name.toLowerCase().includes(search.toLowerCase())
-  )
+  const filtered = people.filter((s) => s.name.toLowerCase().includes(search.trim().toLowerCase()))
 
   return (
     <div ref={cardRef} style={{
@@ -735,8 +746,8 @@ function CapacityCard({ queue, onReassign, transferred, movedAway, isRealTime, c
       {/* Stat row — gap cell turns danger when at risk */}
       <div style={{ display: 'flex', border: `1px solid ${css.border}`, borderRadius: 8, overflow: 'hidden' }}>
         {[
-          { label: 'Queue load / Specialist', value: `${capacityData.load}`, danger: false },
-          { label: 'Target load / Specialist', value: '85',                  danger: false },
+          { label: 'Queue load / Specialist', value: load === null ? '—' : `${load}`, danger: false },
+          { label: 'Target load / Specialist', value: `${TARGET_LOAD}`,          danger: false },
           { label: 'Capacity gap',             value: `${capacityGap > 0 ? '+' : ''}${capacityGap}`, danger: gapAtRisk },
         ].map(({ label, value, danger }, i) => (
           <div
@@ -765,7 +776,7 @@ function CapacityCard({ queue, onReassign, transferred, movedAway, isRealTime, c
       </div>
 
       {/* ── Post-transfer banner — always visible after reassignment ── */}
-      {transferred.length > 0 && (
+      {arrivals.length > 0 && (
         <div style={{
           background: 'var(--success-light)', border: '1px solid var(--brand-mid)',
           borderRadius: 8, padding: '7px 10px',
@@ -776,7 +787,7 @@ function CapacityCard({ queue, onReassign, transferred, movedAway, isRealTime, c
             <path d="M4.5 7L6.5 9L9.5 5" stroke="white" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <span style={{ fontFamily: font.body, fontSize: 11, fontWeight: 500, color: 'var(--brand-dark)', lineHeight: 1.5 }}>
-            {transferred.length} specialist{transferred.length !== 1 ? 's' : ''} transferred in — {transferred.join(', ')}
+            {arrivals.length} specialist{arrivals.length !== 1 ? 's' : ''} transferred in — {arrivals.join(', ')}
           </span>
         </div>
       )}
@@ -826,18 +837,14 @@ function CapacityCard({ queue, onReassign, transferred, movedAway, isRealTime, c
             gap: 12,
           }}
         >
-          {/* NEW specialists always at top */}
-          {transferred.map((name) => (
-            <SpecialistRow key={`new-${name}`} name={name} loans="" fill={0} queue={queue} isNew />
-          ))}
-          {/* Existing list filtered by search */}
           {filtered.length > 0
-            ? filtered.map((s) => (
-                <SpecialistRow key={s.name} name={s.name} loans={`${s.loans} loans`} fill={s.fill} queue={queue} />
-              ))
+            ? filtered.map((s) => s.isNew
+                ? <SpecialistRow key={`new-${s.name}`} name={s.name} loans="" fill={0} queue={queue} isNew />
+                : <SpecialistRow key={s.name} name={s.name} loans={`${s.loans} loans`} fill={s.fill} queue={queue} />
+              )
             : (
               <span style={{ fontFamily: font.body, fontSize: 12, color: css.textTertiary, padding: '4px 0' }}>
-                No specialists match "{search}"
+                {people.length === 0 ? 'No specialists assigned' : `No specialists match "${search}"`}
               </span>
             )
           }
@@ -971,7 +978,8 @@ export default function QueueMonitor() {
           <AlertsCard onReassign={pointToReassign} onRoster={() => navigate('/roster')} onLoans={() => navigate('/loans', { state: { queue, days: 5, label: '≤5 days to close', source: 'closing-risk alert', from: 'queue-monitor' } })} transferred={transferred} isRealTime={isRealTime} periodAlerts={period.alerts} chartData={period.chart} />
         </div>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <CapacityCard queue={queue} onReassign={() => setShowModal(true)} transferred={transferred} movedAway={movedAway} isRealTime={isRealTime} capacityData={period.capacity} highlight={capacityHighlight} cardRef={capacityCardRef} buttonRef={reassignButtonRef} />
+          {/* Keyed by queue, so its search box and scroll start fresh on each queue. */}
+          <CapacityCard key={queue} queue={queue} onReassign={() => setShowModal(true)} transferred={transferred} movedAway={movedAway} isRealTime={isRealTime} capacityData={period.capacity} highlight={capacityHighlight} cardRef={capacityCardRef} buttonRef={reassignButtonRef} />
           <RankingsCard queue={queue} />
         </div>
       </div>

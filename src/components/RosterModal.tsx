@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { getSourceQueues, rosterFor, type QueueHealth, type SourceQueue } from '../data/team'
 import { currentQueue, transfersInto, useQueueContext } from '../queueState'
@@ -135,13 +135,15 @@ function HealthPill({ health, capacityPct }: { health: QueueHealth; capacityPct:
 
 // ─── Summary Bar ──────────────────────────────────────────────────────────────
 
-function SummaryBar({ source, stagedCount, target, targetCurrent }: {
+function SummaryBar({ source, sourceCurrent, stagedCount, target, targetCurrent }: {
   source: SourceQueue
+  /** How many people are on the source queue now (its whole team, not just those eligible to move). */
+  sourceCurrent: number
   stagedCount: number
   target: string
   targetCurrent: number
 }) {
-  const sourceAfter = source.specialists.length - stagedCount
+  const sourceAfter = sourceCurrent - stagedCount
   const targetAfter = targetCurrent + stagedCount
 
   // Border color follows source queue health — same system as HealthPill
@@ -156,7 +158,7 @@ function SummaryBar({ source, stagedCount, target, targetCurrent }: {
     {
       label: 'TRANSFER SOURCE',
       value: source.name,
-      from: `${source.specialists.length} specialists`,
+      from: `${sourceCurrent} specialists`,
       to: `${sourceAfter} specialists`,
       roundedLeft: true, roundedRight: false,
       borderLeft: true, borderRight: false,
@@ -244,8 +246,30 @@ function SourceQueuePicker({
   onToggleOpen: () => void
   target: string
 }) {
+  const boxRef = useRef<HTMLDivElement>(null)
+
+  // While the list is open, Escape or a click outside closes the list only.
+  // The Escape is caught before the dialog sees it, so the dialog stays open.
+  useEffect(() => {
+    if (!open) return
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      onToggleOpen()
+    }
+    function onPointer(e: PointerEvent) {
+      if (!boxRef.current?.contains(e.target as Node)) onToggleOpen()
+    }
+    document.addEventListener('keydown', onKey, true)
+    document.addEventListener('pointerdown', onPointer)
+    return () => {
+      document.removeEventListener('keydown', onKey, true)
+      document.removeEventListener('pointerdown', onPointer)
+    }
+  }, [open, onToggleOpen])
+
   return (
-    <div style={{ position: 'relative' }}>
+    <div ref={boxRef} style={{ position: 'relative' }}>
       {/* Trigger */}
       <button
         onClick={onToggleOpen}
@@ -396,6 +420,7 @@ function LeftPanel({
   target: string
 }) {
   const [pickerOpen, setPickerOpen] = useState(false)
+  const togglePicker = useCallback(() => setPickerOpen(o => !o), [])
 
   return (
     <div style={{
@@ -432,7 +457,7 @@ function LeftPanel({
           selected={source}
           onSelect={onSelectSource}
           open={pickerOpen}
-          onToggleOpen={() => setPickerOpen(o => !o)}
+          onToggleOpen={togglePicker}
           target={target}
         />
         {source.suggested && source.suggestReason && (
@@ -653,6 +678,11 @@ function RosterModalBody({ target = 'Refinance', onClose, onApply }: RosterModal
   const initial: SourceQueue | undefined = sourceQueues.find((q) => q.suggested) ?? sourceQueues[0]
   const [source, setSource] = useState<SourceQueue | undefined>(initial)
   const [staged, setStaged] = useState<string[]>([])
+  // The source queue's whole team right now, by the same ledger every screen reads.
+  const sourceCurrent = source
+    ? rosterFor(source.name).filter((m) => currentQueue(reassignments, source.name, m.name) === source.name).length
+      + transfersInto(source.name, reassignments).length
+    : 0
   const dialogRef = useRef<HTMLDivElement>(null)
 
   // Keyboard support for the dialog: Escape closes, Tab cycles inside it, and
@@ -688,6 +718,8 @@ function RosterModalBody({ target = 'Refinance', onClose, onApply }: RosterModal
   }, [])
 
   function handleSelectSource(q: SourceQueue) {
+    // Picking the source already selected changes nothing, so it keeps what is staged.
+    if (q.name === source?.name) return
     setSource(q)
     setStaged([]) // clear staged when source changes
   }
@@ -765,7 +797,7 @@ function RosterModalBody({ target = 'Refinance', onClose, onApply }: RosterModal
           display: 'flex', flexDirection: 'column', gap: 20, outline: 'none',
         }}
       >
-        <SummaryBar source={source} stagedCount={staged.length} target={target} targetCurrent={currentNames.length} />
+        <SummaryBar source={source} sourceCurrent={sourceCurrent} stagedCount={staged.length} target={target} targetCurrent={currentNames.length} />
 
         <div className="phone-stack" style={{ display: 'flex', gap: 16, alignItems: 'stretch' }}>
           <LeftPanel
