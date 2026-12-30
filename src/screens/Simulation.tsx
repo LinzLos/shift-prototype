@@ -1020,7 +1020,8 @@ export default function Simulation() {
   const scenario = simScenarios[queue] ?? EMPTY_SCENARIO
   const { conditions, saved, applied } = scenario
   // A run belongs to the queue it was started on. Switching queue mid-run shows
-  // that other queue as it is; coming back picks the run up again.
+  // that other queue as it is; coming back starts the run over from zero. Only
+  // one run exists at a time, so starting a run on another queue replaces it.
   const [runningQueue, setRunningQueue] = useState<string | null>(null)
   const running = runningQueue === queue
   const [progress, setProgress] = useState(0)
@@ -1112,6 +1113,8 @@ export default function Simulation() {
     const milestones = [14, 27, 39, 52, 63, 74, 83, 91, 97, 100]
     const gaps       = [200, 180, 210, 160, 190, 230, 170, 200, 260, 420]
     const ts: ReturnType<typeof setTimeout>[] = []
+    // Start the bar from zero each time, including when coming back to a run.
+    ts.push(setTimeout(() => setProgress(0), 0))
     let cumulative = 0
     milestones.forEach((pct, i) => {
       cumulative += gaps[i]
