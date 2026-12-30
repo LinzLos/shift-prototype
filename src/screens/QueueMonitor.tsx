@@ -202,7 +202,7 @@ function CustomDatePicker({ onApply, onCancel }: { onApply: (from: string, to: s
       position: 'absolute', top: 'calc(100% + 8px)', right: 0,
       background: css.surface, border: `1px solid ${css.border}`,
       borderRadius: 10, padding: 16, zIndex: 300,
-      boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
+      boxShadow: 'var(--shadow-dropdown)',
       display: 'flex', flexDirection: 'column', gap: 12,
       minWidth: 240,
     }}
@@ -256,7 +256,7 @@ function HistoricalBanner({ tab }: { tab: string }) {
   return (
     <div style={{
       background: 'var(--info-light)',
-      border: '1px solid #AFBCD0',
+      border: '1px solid var(--info-mid)',
       borderRadius: 8,
       padding: '9px 14px',
       display: 'flex',
@@ -264,8 +264,8 @@ function HistoricalBanner({ tab }: { tab: string }) {
       gap: 8,
     }}>
       <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-        <circle cx="7" cy="7" r="6" stroke="#1B4079" strokeWidth="1.2" />
-        <path d="M7 4V7.5L9 9" stroke="#1B4079" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="7" cy="7" r="6" stroke="var(--info)" strokeWidth="1.2" />
+        <path d="M7 4V7.5L9 9" stroke="var(--info)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <span style={{ fontFamily: font.body, fontSize: 12, fontWeight: 500, color: 'var(--info)' }}>
         Viewing {tab} data · Staffing actions unavailable — loan details stay viewable
@@ -287,7 +287,7 @@ type KpiCardProps = {
 
 const badgeStyles: Record<BadgeVariant, { bg: string; color: string }> = {
   warning: { bg: 'var(--warning-light)', color: css.warning },
-  danger:  { bg: 'rgba(206,67,10,0.08)', color: css.danger },
+  danger:  { bg: 'var(--danger-light)', color: css.danger },
   none:    { bg: 'transparent', color: 'transparent' },
 }
 
@@ -380,8 +380,8 @@ function InflowOutflowChart({ data }: { data: PeriodChart }) {
 
       <div style={{
         marginTop: 12,
-        background: danger ? 'rgba(206,67,10,0.06)' : 'var(--info-light)',
-        border: danger ? '1px solid rgba(206,67,10,0.2)' : '1px solid #AFBCD0',
+        background: danger ? 'var(--danger-light)' : 'var(--info-light)',
+        border: danger ? '1px solid var(--danger-mid)' : '1px solid var(--info-mid)',
         borderRadius: 8,
         padding: '8px 12px',
         display: 'flex',
@@ -438,7 +438,7 @@ function AlertsCard({ onReassign, onRoster, onLoans, transferred, isRealTime, pe
               key={a.title}
               className="fade-up"
               style={{
-                background: 'rgba(98,148,96,0.07)',
+                background: 'var(--success-light)',
                 border: '1px solid var(--brand-mid)',
                 borderRadius: 10,
                 padding: '8px 12px',
@@ -542,7 +542,7 @@ function ProgressBar({ fill }: { fill: number }) {
   return (
     <div style={{
       height: 4,
-      background: '#d9d9d9',
+      background: 'var(--border)',
       borderRadius: 12,
       overflow: 'hidden',
       position: 'relative',
@@ -553,7 +553,7 @@ function ProgressBar({ fill }: { fill: number }) {
         top: 0,
         bottom: 0,
         width: `${fill * 100}%`,
-        background: 'linear-gradient(to right, #bfc7d4, #8195b5)',
+        background: 'linear-gradient(to right, var(--cobalt-200), var(--cobalt-400))',
         borderRadius: 12,
       }} />
     </div>
@@ -736,7 +736,7 @@ function CapacityCard({ queue, onReassign, transferred, movedAway, isRealTime, c
             style={{
               flex: 1, padding: '8px 10px',
               borderLeft: i > 0 ? `1px solid ${css.border}` : 'none',
-              background: danger ? 'rgba(206,67,10,0.05)' : 'transparent',
+              background: danger ? 'var(--danger-light)' : 'transparent',
             }}
           >
             <div style={{
@@ -759,7 +759,7 @@ function CapacityCard({ queue, onReassign, transferred, movedAway, isRealTime, c
       {/* ── Post-transfer banner — always visible after reassignment ── */}
       {transferred.length > 0 && (
         <div style={{
-          background: 'rgba(98,148,96,0.08)', border: '1px solid var(--brand-mid)',
+          background: 'var(--success-light)', border: '1px solid var(--brand-mid)',
           borderRadius: 8, padding: '7px 10px',
           display: 'flex', alignItems: 'flex-start', gap: 7,
         }}>

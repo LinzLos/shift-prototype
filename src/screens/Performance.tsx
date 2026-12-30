@@ -198,7 +198,7 @@ function ThroughputChart({ completedToday, handleAvg, teamSize }: { completedTod
       <div style={{
         marginTop: 12,
         background: 'var(--info-light)',
-        border: '1px solid #afbcd0',
+        border: '1px solid var(--info-mid)',
         borderRadius: 8,
         padding: '10px 14px',
         display: 'flex',
@@ -206,9 +206,9 @@ function ThroughputChart({ completedToday, handleAvg, teamSize }: { completedTod
         gap: 8,
       }}>
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style={{ flexShrink: 0, marginTop: 1 }}>
-          <circle cx="7" cy="7" r="6" stroke="#1b4079" strokeWidth="1.2" />
-          <path d="M7 4.5V7.5" stroke="#1b4079" strokeWidth="1.3" strokeLinecap="round" />
-          <circle cx="7" cy="9.5" r="0.6" fill="#1b4079" />
+          <circle cx="7" cy="7" r="6" stroke="var(--info)" strokeWidth="1.2" />
+          <path d="M7 4.5V7.5" stroke="var(--info)" strokeWidth="1.3" strokeLinecap="round" />
+          <circle cx="7" cy="9.5" r="0.6" fill="var(--info)" />
         </svg>
         <span style={{ fontFamily: font.body, fontSize: 12, color: 'var(--info)', lineHeight: 1.5 }}>
           {onPace

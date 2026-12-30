@@ -341,7 +341,7 @@ type QueueCardProps = QueueDef & {
 
 function StatusBadge({ text, type }: { text: string; type: 'danger' | 'info' }) {
   const color = type === 'danger' ? css.danger : css.info
-  const bg = type === 'danger' ? 'rgba(206,67,10,0.08)' : 'rgba(27,64,121,0.08)'
+  const bg = type === 'danger' ? 'var(--danger-light)' : 'var(--info-light)'
   return (
     <div style={{
       display: 'flex',
@@ -401,7 +401,7 @@ function QueueCard({ title, favorite, badge, stats, flow, footer, onOpen, onTogg
     const x = e.clientX - rect.left
     const y = e.clientY - rect.top
     overlayRef.current.style.background =
-      `radial-gradient(380px circle at ${x}px ${y}px, rgba(98,148,96,0.09), transparent 70%)`
+      `radial-gradient(380px circle at ${x}px ${y}px, color-mix(in srgb, var(--success) 9%, transparent), transparent 70%)`
   }
 
   return (
@@ -433,7 +433,7 @@ function QueueCard({ title, favorite, badge, stats, flow, footer, onOpen, onTogg
         cursor: onOpen ? 'pointer' : 'default',
         transform: hovered ? 'scale(1.018)' : 'scale(1)',
         transition: 'transform 0.22s ease, box-shadow 0.22s ease',
-        boxShadow: hovered ? '0 6px 24px rgba(0,0,0,0.07)' : 'none',
+        boxShadow: hovered ? 'var(--shadow-hover)' : 'none',
       }}
     >
       {/* gradient overlay — follows cursor */}
