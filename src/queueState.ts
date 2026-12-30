@@ -2,7 +2,10 @@
 import { createContext, useContext } from 'react'
 import type { ConditionData, SimCondition } from './data/simulation'
 
-export type MonitorPrefs = { activeTab: string; customLabel: string | null }
+// Which time range Queue Monitor shows for a queue. `customRange` holds the
+// two picked days (YYYY-MM-DD) and exists only while the Custom tab is the
+// active one; choosing any other tab clears it.
+export type MonitorPrefs = { activeTab: string; customRange: { from: string; to: string } | null }
 
 // A saved Simulation scenario — kept per queue so drilling into Loans (or any
 // navigation) and coming back never destroys the user's in-progress work.
