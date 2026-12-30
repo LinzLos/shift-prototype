@@ -891,8 +891,10 @@ export default function QueueMonitor() {
   const period = getPeriodData(queue, (PERIOD_KEYS as string[]).includes(activeTab) ? activeTab as PeriodKey : 'Custom')
 
   function formatDate(iso: string) {
+    // A date field gives a plain day (YYYY-MM-DD), which JavaScript reads as UTC.
+    // Format it in UTC too, or the label shows the day before in US time zones.
     const d = new Date(iso)
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
   }
 
   function handleTabChange(tab: string) {
