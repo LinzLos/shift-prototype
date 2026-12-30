@@ -1,30 +1,13 @@
 import { useState } from 'react'
 import RosterModal from '../components/RosterModal'
 import Toast from '../components/Toast'
+import { useToast } from '../components/useToast'
 import LiveIndicator from '../components/LiveIndicator'
 import QueueSelector from '../components/QueueSelector'
 import { currentQueue, useQueueContext } from '../queueState'
 import { getMetrics, getWorkloads } from '../data/queues'
 import { rosterFor, trainedElsewhereFor, type TeamMember } from '../data/team'
-
-const css = {
-  brand: 'var(--brand)',
-  danger: 'var(--danger)',
-  warning: 'var(--warning)',
-  info: 'var(--info)',
-  surface: 'var(--surface)',
-  surfacePage: 'var(--surface-page)',
-  surfaceMuted: 'var(--surface-muted)',
-  border: 'var(--border)',
-  textPrimary: 'var(--text-primary)',
-  textSecondary: 'var(--text-secondary)',
-  textTertiary: 'var(--text-tertiary)',
-}
-
-const font = {
-  heading: 'var(--font-heading)',
-  body: 'var(--font-body)',
-}
+import { css, font } from '../theme'
 
 // ─── Header Bar ───────────────────────────────────────────────────────────────
 
@@ -385,7 +368,7 @@ function RosterTable({
 
 export default function Roster() {
   const [showModal, setShowModal] = useState(false)
-  const [toast, setToast] = useState<string | null>(null)
+  const { toast, showToast, dismissToast } = useToast()
   const { selectedQueue, reassignments, applyTransfer, markActioned } = useQueueContext()
   const rows = buildRows(reassignments, selectedQueue)
 
@@ -393,8 +376,7 @@ export default function Roster() {
     setShowModal(false)
     applyTransfer(names, source, selectedQueue)
     markActioned(selectedQueue)
-    setToast(`${count} specialist${count !== 1 ? 's' : ''} moved from ${source} to ${selectedQueue}`)
-    setTimeout(() => setToast(null), 4000)
+    showToast(`${count} specialist${count !== 1 ? 's' : ''} moved from ${source} to ${selectedQueue}`)
   }
 
   return (
@@ -408,7 +390,7 @@ export default function Roster() {
           onApply={handleApply}
         />
       )}
-      {toast && <Toast message={toast} onDismiss={() => setToast(null)} />}
+      {toast && <Toast message={toast} onDismiss={dismissToast} />}
     </div>
   )
 }

@@ -1,8 +1,5 @@
 import { useState } from 'react'
-
-const font = {
-  body: "'DM Sans', sans-serif",
-}
+import { font } from '../theme'
 
 // Honest real-time-only status: instead of a dead time-range toggle, screens
 // without historical data show this pill and explain where time ranges live.

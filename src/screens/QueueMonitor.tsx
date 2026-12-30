@@ -4,6 +4,7 @@ import RosterModal from '../components/RosterModal'
 import LedgerChart from '../components/LedgerChart'
 import QueueSelector from '../components/QueueSelector'
 import Toast from '../components/Toast'
+import { useToast } from '../components/useToast'
 import { transfersInto, transfersOutOf, useQueueContext } from '../queueState'
 import { RULES, formatThreshold } from '../data/rules'
 import { NO_APPLIED_RULES, currentThreshold } from '../data/simulation'
@@ -11,25 +12,7 @@ import {
   getPeriodData, getRiskLine, getWorkloads,
   PERIOD_KEYS, type PeriodAlert, type PeriodChart, type PeriodData, type PeriodKey,
 } from '../data/queues'
-
-const css = {
-  brand: 'var(--brand)',
-  danger: 'var(--danger)',
-  warning: 'var(--warning)',
-  info: 'var(--info)',
-  surface: 'var(--surface)',
-  surfacePage: 'var(--surface-page)',
-  surfaceMuted: 'var(--surface-muted)',
-  border: 'var(--border)',
-  textPrimary: 'var(--text-primary)',
-  textSecondary: 'var(--text-secondary)',
-  textTertiary: 'var(--text-tertiary)',
-}
-
-const font = {
-  heading: 'var(--font-heading)',
-  body: 'var(--font-body)',
-}
+import { css, font } from '../theme'
 
 // ─── Icons ───────────────────────────────────────────────────────────────────
 
@@ -871,7 +854,7 @@ export default function QueueMonitor() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeQueue])
   const [showModal, setShowModal] = useState(false)
-  const [toast, setToast] = useState<string | null>(null)
+  const { toast, showToast, dismissToast } = useToast()
   const [showDatePicker, setShowDatePicker] = useState(false)
   const [capacityHighlight, setCapacityHighlight] = useState(false)
   const capacityCardRef = useRef<HTMLDivElement>(null)
@@ -926,8 +909,7 @@ export default function QueueMonitor() {
     setShowModal(false)
     applyTransfer(names, source, queue)
     markActioned(queue)
-    setToast(`${count} specialist${count !== 1 ? 's' : ''} moved from ${source} to ${queue}`)
-    setTimeout(() => setToast(null), 4000)
+    showToast(`${count} specialist${count !== 1 ? 's' : ''} moved from ${source} to ${queue}`)
   }
 
   return (
@@ -966,7 +948,7 @@ export default function QueueMonitor() {
           onApply={handleApply}
         />
       )}
-      {toast && <Toast message={toast} onDismiss={() => setToast(null)} />}
+      {toast && <Toast message={toast} onDismiss={dismissToast} />}
     </div>
   )
 }
