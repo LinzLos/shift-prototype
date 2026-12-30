@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQueueContext } from '../queueState'
 import LiveIndicator from '../components/LiveIndicator'
@@ -537,11 +537,10 @@ function QueueCard({ title, favorite, badge, stats, flow, footer, onOpen, onTogg
 
 export default function Overview() {
   const navigate = useNavigate()
-  const { actioned } = useQueueContext()
-  const [activeFilter, setActiveFilter] = useState('Favorites')
-  const [favorites, setFavorites] = useState<Set<string>>(
-    () => new Set(queues.filter((q) => q.favorite).map((q) => q.title))
-  )
+  // Stars and the chosen filter live in the shared state, so they are still
+  // there when you come back from a queue. The search text is per visit.
+  const { actioned, favorites: favoriteList, toggleFavorite: toggleFavoriteQueue, overviewFilter: activeFilter, setOverviewFilter: setActiveFilter } = useQueueContext()
+  const favorites = useMemo(() => new Set(favoriteList), [favoriteList])
   const [searchQuery, setSearchQuery] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
 
@@ -559,12 +558,7 @@ export default function Overview() {
 
   function toggleFavorite(e: React.MouseEvent, title: string) {
     e.stopPropagation()
-    setFavorites((prev) => {
-      const next = new Set(prev)
-      if (next.has(title)) next.delete(title)
-      else next.add(title)
-      return next
-    })
+    toggleFavoriteQueue(title)
   }
 
   // Pill counts computed from the same data the cards render.
