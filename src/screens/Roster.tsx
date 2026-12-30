@@ -4,9 +4,10 @@ import Toast from '../components/Toast'
 import { useToast } from '../components/useToast'
 import LiveIndicator from '../components/LiveIndicator'
 import QueueSelector from '../components/QueueSelector'
-import { currentQueue, useQueueContext } from '../queueState'
+import { useQueueContext } from '../queueState'
+import type { Move } from '../data/ledger'
 import { getMetrics, getWorkloads } from '../data/queues'
-import { rosterFor, trainedElsewhereFor, type TeamMember } from '../data/team'
+import { rosterNow } from '../data/team'
 import { css, font } from '../theme'
 
 // ─── Header Bar ───────────────────────────────────────────────────────────────
@@ -163,50 +164,30 @@ type RosterRow = {
   isNew: boolean
 }
 
-function buildRows(reassignments: Record<string, string>, queue: string): RosterRow[] {
-  // Scope: everyone assigned to or trained for the selected queue. rosterFor
-  // and trainedElsewhereFor synthesize plausible data for queues the canonical
-  // team doesn't staff, so switching queues never leaves this table empty.
-  // The reassignment ledger is applied on top: a moved specialist shows their
-  // NEW queue (and drops off their old queue's assigned count) everywhere.
-  const seen = new Set<string>()
-  const relevant = [...rosterFor(queue), ...trainedElsewhereFor(queue)].filter((m) => {
-    if (seen.has(m.name)) return false
-    seen.add(m.name)
-    return true
-  })
+function buildRows(moves: Move[], queue: string): RosterRow[] {
+  // Who is listed comes from rosterNow (the shared answer); this function only
+  // turns each person into a table row.
+  const entries = rosterNow(queue, moves)
   const loadByName = new Map<string, number>()
-  const queuesInvolved = [...new Set(relevant.map((m) => m.assignedQueue))]
-  for (const q of queuesInvolved) {
+  for (const q of new Set(entries.map((e) => e.member.assignedQueue))) {
     for (const w of getWorkloads(q)) loadByName.set(`${q}:${w.name}`, w.loans)
   }
-  const rows = relevant
-    // Someone borrowed from another queue who has since been moved to a third
-    // queue is no longer available here, so they leave this list (the move
-    // dialog stops offering them at the same moment).
-    .filter((m) => {
-      const now = currentQueue(reassignments, m.assignedQueue, m.name)
-      return m.assignedQueue === queue || now === queue || now === m.assignedQueue
-    })
-    .map((m: TeamMember): RosterRow => {
-      const effectiveQueue = currentQueue(reassignments, m.assignedQueue, m.name)
-      const moved = effectiveQueue !== m.assignedQueue
-      // Synthetic trained-elsewhere folks may not appear in their home queue's
-      // padded workload list — fall back to that queue's average load rather
-      // than rendering a contradictory "Just assigned" beside "N days".
-      const homeMetrics = getMetrics(m.assignedQueue)
-      const fallbackLoad = Math.max(1, Math.round(homeMetrics.active / homeMetrics.specialistCount))
-      return {
-        name: m.name,
-        days: moved ? 0 : m.daysInQueue,
-        loans: moved ? null : loadByName.get(`${m.assignedQueue}:${m.name}`) ?? fallbackLoad,
-        assignedQueue: effectiveQueue,
-        // Whoever works a queue is trained for it, so the list always includes where they are now.
-        trainedQueues: m.trainedQueues.includes(effectiveQueue) ? m.trainedQueues : [...m.trainedQueues, effectiveQueue],
-        // NEW marks an arrival on the queue being viewed, not a move somewhere else.
-        isNew: moved && effectiveQueue === queue,
-      }
-    })
+  const rows = entries.map(({ member: m, nowOn, isNew }): RosterRow => {
+    const moved = nowOn !== m.assignedQueue
+    // Someone borrowed from another queue may not appear in their home queue's
+    // padded workload list, so fall back to that queue's average load.
+    const homeMetrics = getMetrics(m.assignedQueue)
+    const fallbackLoad = Math.max(1, Math.round(homeMetrics.active / homeMetrics.specialistCount))
+    return {
+      name: m.name,
+      days: moved ? 0 : m.daysInQueue,
+      loans: moved ? null : loadByName.get(`${m.assignedQueue}:${m.name}`) ?? fallbackLoad,
+      assignedQueue: nowOn,
+      // Whoever works a queue is trained for it, so the list always includes where they are now.
+      trainedQueues: m.trainedQueues.includes(nowOn) ? m.trainedQueues : [...m.trainedQueues, nowOn],
+      isNew,
+    }
+  })
   // Assigned to the selected queue first (new arrivals at the top), then trained-elsewhere.
   return rows.sort((a, b) => {
     if (a.isNew !== b.isNew) return a.isNew ? -1 : 1
@@ -379,13 +360,12 @@ function RosterTable({
 export default function Roster() {
   const [showModal, setShowModal] = useState(false)
   const { toast, showToast, dismissToast } = useToast()
-  const { selectedQueue, reassignments, applyTransfer, markActioned } = useQueueContext()
+  const { selectedQueue, reassignments, applyTransfer } = useQueueContext()
   const rows = buildRows(reassignments, selectedQueue)
 
   function handleApply(count: number, source: string, names: string[]) {
     setShowModal(false)
     applyTransfer(names, source, selectedQueue)
-    markActioned(selectedQueue)
     showToast(`${count} specialist${count !== 1 ? 's' : ''} moved from ${source} to ${selectedQueue}`)
   }
 

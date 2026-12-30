@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useDismiss } from './useDismiss'
 import { queues } from '../data/queues'
 import { useQueueContext } from '../queueState'
 import { font } from '../theme'
@@ -63,7 +64,15 @@ export default function QueueSelector() {
       }))
   }, [])
 
-  // Close on outside click / Escape; arrow keys rove focus through the
+  // Escape or a press outside closes the menu and hands focus back to the
+  // button (the shared rule, see useDismiss).
+  const close = useCallback(() => {
+    setOpen(false)
+    triggerRef.current?.focus({ preventScroll: true })   // never jump the page to the button
+  }, [])
+  useDismiss(rootRef, close, { enabled: open })
+
+  // Arrow keys rove focus through the
   // options (roving focus, so Enter picks whatever is focused). On open,
   // focus starts on the currently-selected option.
   useEffect(() => {
@@ -71,15 +80,7 @@ export default function QueueSelector() {
     function options(): HTMLElement[] {
       return Array.from(popoverRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])
     }
-    function onDocClick(e: MouseEvent) {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false)
-    }
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        setOpen(false)
-        triggerRef.current?.focus()
-        return
-      }
       if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
       const opts = options()
       if (opts.length === 0) return
@@ -92,13 +93,11 @@ export default function QueueSelector() {
         : (current - 1 + opts.length) % opts.length
       opts[next].focus()
     }
-    document.addEventListener('mousedown', onDocClick)
     document.addEventListener('keydown', onKey)
     // Land focus on the selected option so keyboard users start from context.
     const selected = options().find((el) => el.getAttribute('aria-selected') === 'true')
     ;(selected ?? options()[0])?.focus()
     return () => {
-      document.removeEventListener('mousedown', onDocClick)
       document.removeEventListener('keydown', onKey)
     }
   }, [open])

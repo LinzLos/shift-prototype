@@ -466,6 +466,7 @@ function ConditionBuilder({
   const canRun = conditions.length > 0 && !isRunning && !hasInvalid
 
   function handleAdd(c: ConditionData) {
+    if (isRunning) return   // the keyboard can still reach the form during a run
     onAdd(c)
     setAddingNew(false)
   }
@@ -989,7 +990,7 @@ function SimulationResults({
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function Simulation() {
-  const { selectedQueue, setSelectedQueue, markActioned, simScenarios, setSimScenario, appliedRules, applyRules } = useQueueContext()
+  const { selectedQueue, setSelectedQueue, simScenarios, setSimScenario, appliedRules, applyRules } = useQueueContext()
   const location = useLocation()
   const navigate = useNavigate()
   const queue = selectedQueue
@@ -1081,7 +1082,6 @@ export default function Simulation() {
   function handleApplyConditions() {
     applyRules(queue, conditions.map(({ label, proposed }) => ({ label, proposed })))
     patchScenario({ applied: true })
-    markActioned(queue)
     showToast(`Conditions applied to ${queue}`)
   }
 
@@ -1099,23 +1099,28 @@ export default function Simulation() {
       const t = setTimeout(() => setProgress(pct), cumulative)
       ts.push(t)
     })
+    // The result was recorded when the run started (see handleRun); all that is
+    // left when the bar finishes is to stop showing it.
     const done = setTimeout(() => {
       setRunningQueue(null)
-      patchScenario({ phase: 'results', saved: false, applied: false })
       setResultsKey(k => k + 1)
     }, cumulative + 500)
     ts.push(done)
     return () => ts.forEach(clearTimeout)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running])
 
   function handleRun() {
+    // Record the result now. The bar is only the wait for it, so leaving the
+    // screen mid-run and coming back shows the result instead of losing the run.
+    // `applied` is left alone: editing a condition clears it, so a re-run of an
+    // applied scenario is still the applied one.
+    patchScenario({ phase: 'results', saved: false })
     setProgress(0)
     setRunningQueue(queue)
   }
 
   function handleModify() {
-    patchScenario({ phase: 'build', applied: false })
+    patchScenario({ phase: 'build' })
   }
 
   // While a run is in flight the conditions are fixed, so the result matches what was run.
@@ -1144,7 +1149,9 @@ export default function Simulation() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <HeaderBar />
       <div className="phone-stack" style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+        {/* Keyed by queue, so a half-filled add-condition form does not follow you to another queue. */}
         <ConditionBuilder
+          key={queue}
           conditions={conditions}
           phase={phase}
           queue={queue}

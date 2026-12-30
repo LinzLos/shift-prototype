@@ -5,7 +5,9 @@ import LedgerChart from '../components/LedgerChart'
 import QueueSelector from '../components/QueueSelector'
 import Toast from '../components/Toast'
 import { useToast } from '../components/useToast'
-import { transfersInto, transfersOutOf, useQueueContext } from '../queueState'
+import { useDismiss } from '../components/useDismiss'
+import { useQueueContext, type MonitorPrefs } from '../queueState'
+import { teamNow, type PersonNow } from '../data/team'
 import { RULES, formatThreshold } from '../data/rules'
 import { NO_APPLIED_RULES, currentThreshold } from '../data/simulation'
 import {
@@ -173,22 +175,9 @@ function CustomDatePicker({ initial, onApply, onCancel }: {
   const [to, setTo] = useState(initial?.to ?? '')
   const boxRef = useRef<HTMLDivElement>(null)
 
-  // Escape, or a click anywhere outside the picker, closes it like Cancel does.
-  // A click on a time tab is left to the tab, which closes the picker itself.
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') onCancel() }
-    function onPointer(e: PointerEvent) {
-      const target = e.target as Element | null
-      if (!target || boxRef.current?.contains(target) || target.closest('[role="tab"]')) return
-      onCancel()
-    }
-    document.addEventListener('keydown', onKey)
-    document.addEventListener('pointerdown', onPointer)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('pointerdown', onPointer)
-    }
-  }, [onCancel])
+  // Escape, or a press outside the picker, closes it like Cancel does. A press
+  // on a time tab is left to the tab, which closes the picker itself.
+  useDismiss(boxRef, onCancel, { ignore: '[role="tab"]' })
   const canApply = from && to && from <= to
 
   const inputStyle: React.CSSProperties = {
@@ -687,18 +676,22 @@ function SpecialistRow({ name, loans, fill, queue, isNew = false }: { name: stri
 // The load each specialist is meant to carry. The capacity gap is measured against it.
 const TARGET_LOAD = 85
 
-function CapacityCard({ queue, onReassign, transferred, movedAway, isRealTime, capacityData, highlight, cardRef, buttonRef }: { queue: string; onReassign: () => void; transferred: string[]; movedAway: string[]; isRealTime: boolean; capacityData: PeriodData['capacity']; highlight: boolean; cardRef: React.Ref<HTMLDivElement>; buttonRef: React.Ref<HTMLButtonElement> }) {
+function CapacityCard({ queue, onReassign, team, isRealTime, capacityData, highlight, cardRef, buttonRef }: { queue: string; onReassign: () => void; team: PersonNow[]; isRealTime: boolean; capacityData: PeriodData['capacity']; highlight: boolean; cardRef: React.Ref<HTMLDivElement>; buttonRef: React.Ref<HTMLButtonElement> }) {
   const [search, setSearch] = useState('')
   // One list, worked out from the move ledger: people moved away drop off, and
   // this session's arrivals are pinned on top as NEW. Arrivals belong to the
   // live view only; a historical range shows the team as it was.
   const base = getWorkloads(queue)
-  const arrivals = isRealTime ? transferred : []
-  const stayed = isRealTime ? base.filter((w) => !movedAway.includes(w.name)) : base
-  const people = [
-    ...arrivals.map((name) => ({ name, loans: null as number | null, fill: 0, isNew: true })),
-    ...stayed.map((w) => ({ name: w.name, loans: w.loans as number | null, fill: w.fill, isNew: false })),
-  ]
+  const workload = new Map(base.map((w) => [w.name, w]))
+  const people = isRealTime
+    ? team.map((p) => ({
+        name: p.name,
+        loans: p.isNew ? null : workload.get(p.name)?.loans ?? null,
+        fill: p.isNew ? 0 : workload.get(p.name)?.fill ?? 0,
+        isNew: p.isNew,
+      }))
+    : base.map((w) => ({ name: w.name, loans: w.loans as number | null, fill: w.fill, isNew: false }))
+  const arrivals = people.filter((p) => p.isNew).map((p) => p.name)
   const activeCount = people.length
   // Load and gap follow the headcount: the same loans spread over the people
   // here now. capacityData.load is the figure for the original team.
@@ -877,7 +870,7 @@ function formatDate(iso: string) {
 export default function QueueMonitor() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { selectedQueue, setSelectedQueue, markActioned, reassignments, applyTransfer, monitorPrefs, setMonitorPrefs } = useQueueContext()
+  const { selectedQueue, setSelectedQueue, reassignments, applyTransfer, monitorPrefs, setMonitorPrefs } = useQueueContext()
   // Context is the sole source of truth for the queue in view — that keeps the
   // header QueueSelector, Simulation, Performance, and Roster in lockstep.
   // Route state (from Overview's card click or Loans' back button) seeds
@@ -897,6 +890,13 @@ export default function QueueMonitor() {
   const { toast, showToast, dismissToast } = useToast()
   // The date picker belongs to the queue it was opened on, so switching queue closes it.
   const [pickerQueue, setPickerQueue] = useState<string | null>(null)
+  // Closing it on a queue switch is done here, not by a click handler, so it
+  // also covers switching queue from the keyboard.
+  const [queueSeen, setQueueSeen] = useState(queue)
+  if (queueSeen !== queue) {
+    setQueueSeen(queue)
+    setPickerQueue(null)
+  }
   const [capacityHighlight, setCapacityHighlight] = useState(false)
   const capacityCardRef = useRef<HTMLDivElement>(null)
   const reassignButtonRef = useRef<HTMLButtonElement>(null)
@@ -904,16 +904,16 @@ export default function QueueMonitor() {
 
   // Time-range selection lives in context so leaving for a drill-down and
   // coming back doesn't reset it.
-  const prefs = monitorPrefs[queue] ?? { activeTab: 'Real Time', customRange: null }
-  const activeTab = prefs.activeTab
+  const prefs: MonitorPrefs = monitorPrefs[queue] ?? { activeTab: 'Real Time', customRange: null }
+  const activeTab: string = prefs.activeTab
   const showDatePicker = pickerQueue === queue
   // The range and its label exist only while Custom is the active tab.
-  const customRange = activeTab === 'Custom' ? prefs.customRange : null
+  const customRange = prefs.activeTab === 'Custom' ? prefs.customRange : null
   const customLabel = customRange ? `${formatDate(customRange.from)} – ${formatDate(customRange.to)}` : null
   const isRealTime = activeTab === 'Real Time'
-  // Only this queue's arrivals show here — the ledger keys transfers by target.
-  const transferred = transfersInto(queue, reassignments)
-  const movedAway = transfersOutOf(queue, reassignments)
+  // Who is on this queue now, from the one function every screen reads.
+  const team = teamNow(queue, reassignments)
+  const transferred = team.filter((p) => p.isNew).map((p) => p.name)
 
   const period = getPeriodData(queue, (PERIOD_KEYS as string[]).includes(activeTab) ? activeTab as PeriodKey : 'Custom')
 
@@ -924,7 +924,7 @@ export default function QueueMonitor() {
     } else {
       // Any other tab closes the picker and drops the custom range.
       setPickerQueue(null)
-      setMonitorPrefs(queue, { activeTab: tab, customRange: null })
+      setMonitorPrefs(queue, { activeTab: tab as Exclude<PeriodKey, 'Custom'>, customRange: null })
     }
   }
 
@@ -949,7 +949,6 @@ export default function QueueMonitor() {
   function handleApply(count: number, source: string, names: string[]) {
     setShowModal(false)
     applyTransfer(names, source, queue)
-    markActioned(queue)
     showToast(`${count} specialist${count !== 1 ? 's' : ''} moved from ${source} to ${queue}`)
   }
 
@@ -979,8 +978,8 @@ export default function QueueMonitor() {
         </div>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 16 }}>
           {/* Keyed by queue, so its search box and scroll start fresh on each queue. */}
-          <CapacityCard key={queue} queue={queue} onReassign={() => setShowModal(true)} transferred={transferred} movedAway={movedAway} isRealTime={isRealTime} capacityData={period.capacity} highlight={capacityHighlight} cardRef={capacityCardRef} buttonRef={reassignButtonRef} />
-          <RankingsCard queue={queue} />
+          <CapacityCard key={queue} queue={queue} onReassign={() => setShowModal(true)} team={team} isRealTime={isRealTime} capacityData={period.capacity} highlight={capacityHighlight} cardRef={capacityCardRef} buttonRef={reassignButtonRef} />
+          <RankingsCard key={queue} queue={queue} />
         </div>
       </div>
 

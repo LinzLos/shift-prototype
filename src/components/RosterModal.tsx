@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { getSourceQueues, rosterFor, type QueueHealth, type SourceQueue } from '../data/team'
-import { currentQueue, transfersInto, useQueueContext } from '../queueState'
+import { getSourceQueues, type QueueHealth, type SourceQueue, teamNow } from '../data/team'
+import { useQueueContext } from '../queueState'
+import { useDismiss } from './useDismiss'
 import { css, font } from '../theme'
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
@@ -248,25 +249,9 @@ function SourceQueuePicker({
 }) {
   const boxRef = useRef<HTMLDivElement>(null)
 
-  // While the list is open, Escape or a click outside closes the list only.
-  // The Escape is caught before the dialog sees it, so the dialog stays open.
-  useEffect(() => {
-    if (!open) return
-    function onKey(e: KeyboardEvent) {
-      if (e.key !== 'Escape') return
-      e.stopPropagation()
-      onToggleOpen()
-    }
-    function onPointer(e: PointerEvent) {
-      if (!boxRef.current?.contains(e.target as Node)) onToggleOpen()
-    }
-    document.addEventListener('keydown', onKey, true)
-    document.addEventListener('pointerdown', onPointer)
-    return () => {
-      document.removeEventListener('keydown', onKey, true)
-      document.removeEventListener('pointerdown', onPointer)
-    }
-  }, [open, onToggleOpen])
+  // While the list is open, Escape or a press outside closes the list only;
+  // the dialog behind it stays open.
+  useDismiss(boxRef, onToggleOpen, { enabled: open, insideDialog: true })
 
   return (
     <div ref={boxRef} style={{ position: 'relative' }}>
@@ -669,20 +654,13 @@ export default function RosterModal(props: RosterModalProps) {
 function RosterModalBody({ target = 'Refinance', onClose, onApply }: RosterModalProps) {
   const { reassignments } = useQueueContext()
   const sourceQueues = getSourceQueues(target, reassignments)
-  // One headcount, ledger-applied: the target's derived roster minus anyone
-  // moved away, with this session's arrivals listed first (no duplicates —
-  // arrivals come from other queues' rosters by construction).
-  const baseNames = rosterFor(target).map((m) => m.name).filter((n) => currentQueue(reassignments, target, n) === target)
-  const incoming = transfersInto(target, reassignments).filter((n) => !baseNames.includes(n))
-  const currentNames = [...incoming, ...baseNames]
+  // Who is on the target queue now, arrivals first: the same list every screen reads.
+  const currentNames = teamNow(target, reassignments).map((p) => p.name)
   const initial: SourceQueue | undefined = sourceQueues.find((q) => q.suggested) ?? sourceQueues[0]
   const [source, setSource] = useState<SourceQueue | undefined>(initial)
   const [staged, setStaged] = useState<string[]>([])
-  // The source queue's whole team right now, by the same ledger every screen reads.
-  const sourceCurrent = source
-    ? rosterFor(source.name).filter((m) => currentQueue(reassignments, source.name, m.name) === source.name).length
-      + transfersInto(source.name, reassignments).length
-    : 0
+  // The source queue's whole team right now, from the same function.
+  const sourceCurrent = source ? teamNow(source.name, reassignments).length : 0
   const dialogRef = useRef<HTMLDivElement>(null)
 
   // Keyboard support for the dialog: Escape closes, Tab cycles inside it, and
@@ -757,7 +735,7 @@ function RosterModalBody({ target = 'Refinance', onClose, onApply }: RosterModal
             No specialists left to transfer
           </span>
           <span style={{ fontFamily: font.body, fontSize: 13, color: css.textSecondary, lineHeight: 1.5 }}>
-            Every specialist cross-trained for {target} has already been moved in.
+            Every specialist cross-trained for {target} has already been moved.
           </span>
           <button onClick={onClose} style={{
             alignSelf: 'flex-end', height: 34, padding: '0 20px',
