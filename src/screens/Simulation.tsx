@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import QueueSelector from '../components/QueueSelector'
 import Toast from '../components/Toast'
 import { EMPTY_SCENARIO, useQueueContext } from '../queueState'
-import { getMetrics } from '../data/queues'
+import { getMetrics, queues } from '../data/queues'
 import { RULES, formatThreshold, getRule, normalizeThreshold, thresholdHint, type Rule } from '../data/rules'
 import { NO_APPLIED_RULES, currentThreshold, insightFor, runSimulation, type ConditionData, type SimCondition, type SimResult } from '../data/simulation'
 
@@ -1006,7 +1006,7 @@ function SimulationResults({
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function Simulation() {
-  const { selectedQueue, markActioned, simScenarios, setSimScenario, appliedRules, applyRules } = useQueueContext()
+  const { selectedQueue, setSelectedQueue, markActioned, simScenarios, setSimScenario, appliedRules, applyRules } = useQueueContext()
   const location = useLocation()
   const navigate = useNavigate()
   const queue = selectedQueue
@@ -1019,7 +1019,11 @@ export default function Simulation() {
   // run animation stays local.
   const scenario = simScenarios[queue] ?? EMPTY_SCENARIO
   const { conditions, saved, applied } = scenario
-  const [running, setRunning] = useState(false)
+  // A run belongs to the queue it was started on. Switching queue mid-run shows
+  // that other queue as it is; coming back starts the run over from zero. Only
+  // one run exists at a time, so starting a run on another queue replaces it.
+  const [runningQueue, setRunningQueue] = useState<string | null>(null)
+  const running = runningQueue === queue
   const [progress, setProgress] = useState(0)
   const [resultsKey, setResultsKey] = useState(0)
   const [toast, setToast] = useState<string | null>(null)
@@ -1032,8 +1036,12 @@ export default function Simulation() {
   // Hydrate a shared scenario from the URL (?scenario=...) — the Share button
   // encodes the conditions, so the link actually reproduces the setup.
   useEffect(() => {
-    const param = new URLSearchParams(location.search).get('scenario')
+    const params = new URLSearchParams(location.search)
+    const param = params.get('scenario')
     if (!param) return
+    // The link names its queue. Older links, or a queue that no longer exists, open on the current one.
+    const linked = params.get('queue')
+    const target = linked && queues.some((q) => q.title === linked) ? linked : queue
     try {
       const parsed = JSON.parse(param) as { label: string; proposed: string }[]
       const hydrated: ConditionData[] = parsed
@@ -1050,7 +1058,8 @@ export default function Simulation() {
         })
         .filter((c): c is ConditionData => c !== null)
       if (hydrated.length > 0) {
-        setSimScenario(queue, { conditions: hydrated, phase: 'build', saved: false, applied: false })
+        if (target !== queue) setSelectedQueue(target)
+        setSimScenario(target, { conditions: hydrated, phase: 'build', saved: false, applied: false })
       }
     } catch { /* malformed scenario param — ignore */ }
     navigate('/simulation', { replace: true })
@@ -1086,7 +1095,7 @@ export default function Simulation() {
   function handleShare() {
     // Encode the scenario into the link so the recipient opens the same setup.
     const payload = JSON.stringify(conditions.map((c) => ({ label: c.label, proposed: c.proposed })))
-    const url = `${window.location.origin}/simulation?scenario=${encodeURIComponent(payload)}`
+    const url = `${window.location.origin}/simulation?queue=${encodeURIComponent(queue)}&scenario=${encodeURIComponent(payload)}`
     try { navigator.clipboard?.writeText(url) } catch { /* clipboard unavailable */ }
     showToast('Scenario link copied to clipboard')
   }
@@ -1104,6 +1113,8 @@ export default function Simulation() {
     const milestones = [14, 27, 39, 52, 63, 74, 83, 91, 97, 100]
     const gaps       = [200, 180, 210, 160, 190, 230, 170, 200, 260, 420]
     const ts: ReturnType<typeof setTimeout>[] = []
+    // Start the bar from zero each time, including when coming back to a run.
+    ts.push(setTimeout(() => setProgress(0), 0))
     let cumulative = 0
     milestones.forEach((pct, i) => {
       cumulative += gaps[i]
@@ -1111,7 +1122,7 @@ export default function Simulation() {
       ts.push(t)
     })
     const done = setTimeout(() => {
-      setRunning(false)
+      setRunningQueue(null)
       patchScenario({ phase: 'results', saved: false, applied: false })
       setResultsKey(k => k + 1)
     }, cumulative + 500)
@@ -1122,26 +1133,31 @@ export default function Simulation() {
 
   function handleRun() {
     setProgress(0)
-    setRunning(true)
+    setRunningQueue(queue)
   }
 
   function handleModify() {
     patchScenario({ phase: 'build', applied: false })
   }
 
+  // While a run is in flight the conditions are fixed, so the result matches what was run.
   function handleReset() {
+    if (running) return
     setSimScenario(queue, EMPTY_SCENARIO)
   }
 
   function addCondition(c: ConditionData) {
+    if (running) return
     patchScenario({ conditions: [...conditions, c], phase: 'build', saved: false, applied: false })
   }
 
   function removeCondition(id: string) {
+    if (running) return
     patchScenario({ conditions: conditions.filter(c => c.id !== id), phase: 'build', saved: false, applied: false })
   }
 
   function updateProposed(id: string, val: string) {
+    if (running) return
     if (conditions.some(c => c.id === id && c.proposed === val)) return
     patchScenario({ conditions: conditions.map(c => c.id === id ? { ...c, proposed: val } : c), phase: 'build', saved: false, applied: false })
   }
