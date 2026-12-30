@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
+import { font } from '../theme'
 
 /*
  * LedgerChart — the "Ledger" chart style (first explored in the archived Viz Lab), generalized for
@@ -13,11 +14,6 @@ import { motion } from 'framer-motion'
  * re-themes and dark-modes with the design system. Area fills derive from the
  * series token via color-mix(), so they stay in sync too.
  */
-
-const font = {
-  heading: 'var(--font-heading)',
-  body: 'var(--font-body)',
-}
 
 // Ledger easing — smooth, confident draw-in.
 const DRAW = { duration: 0.9, ease: [0.16, 1, 0.3, 1] as const }

@@ -2,24 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { getSourceQueues, rosterFor, type QueueHealth, type SourceQueue } from '../data/team'
 import { currentQueue, transfersInto, useQueueContext } from '../queueState'
-
-const css = {
-  brand: 'var(--brand)',
-  danger: 'var(--danger)',
-  warning: 'var(--warning)',
-  surface: 'var(--surface)',
-  surfacePage: 'var(--surface-page)',
-  surfaceMuted: 'var(--surface-muted)',
-  border: 'var(--border)',
-  textPrimary: 'var(--text-primary)',
-  textSecondary: 'var(--text-secondary)',
-  textTertiary: 'var(--text-tertiary)',
-}
-
-const font = {
-  heading: 'var(--font-heading)',
-  body: 'var(--font-body)',
-}
+import { css, font } from '../theme'
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 

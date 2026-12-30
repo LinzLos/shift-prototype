@@ -2,33 +2,16 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import QueueSelector from '../components/QueueSelector'
 import Toast from '../components/Toast'
+import { useToast } from '../components/useToast'
 import { EMPTY_SCENARIO, useQueueContext } from '../queueState'
 import { getMetrics, queues } from '../data/queues'
 import { RULES, formatThreshold, getRule, normalizeThreshold, thresholdHint, type Rule } from '../data/rules'
 import { NO_APPLIED_RULES, currentThreshold, insightFor, runSimulation, type ConditionData, type SimCondition, type SimResult } from '../data/simulation'
+import { css, font } from '../theme'
 
 // All Simulation copy derives from the selected queue's record so its numbers
 // match the Overview card and Queue Monitor. `queue` / `metrics` are read from
 // context inside the Simulation component and threaded down to sub-components.
-
-const css = {
-  brand: 'var(--brand)',
-  danger: 'var(--danger)',
-  warning: 'var(--warning)',
-  info: 'var(--info)',
-  surface: 'var(--surface)',
-  surfacePage: 'var(--surface-page)',
-  surfaceMuted: 'var(--surface-muted)',
-  border: 'var(--border)',
-  textPrimary: 'var(--text-primary)',
-  textSecondary: 'var(--text-secondary)',
-  textTertiary: 'var(--text-tertiary)',
-}
-
-const font = {
-  heading: 'var(--font-heading)',
-  body: 'var(--font-body)',
-}
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 // ConditionData lives in data/simulation.ts so QueueContext can persist
@@ -1026,7 +1009,7 @@ export default function Simulation() {
   const running = runningQueue === queue
   const [progress, setProgress] = useState(0)
   const [resultsKey, setResultsKey] = useState(0)
-  const [toast, setToast] = useState<string | null>(null)
+  const { toast, showToast, dismissToast } = useToast()
   const phase: Phase = running ? 'running' : scenario.phase
 
   function patchScenario(patch: Partial<typeof scenario>) {
@@ -1073,11 +1056,6 @@ export default function Simulation() {
   const base = useMemo(() => (applied ? appliedSteps.slice(0, -1) : appliedSteps), [applied, appliedSteps])
 
   const result = useMemo(() => runSimulation(queue, conditions, base), [queue, conditions, base])
-
-  function showToast(message: string) {
-    setToast(message)
-    setTimeout(() => setToast(null), 4000)
-  }
 
   // Conditions whose threshold field holds a value that isn't usable yet. Run,
   // Save, Share and Apply wait until it is fixed or cancelled.
@@ -1198,7 +1176,7 @@ export default function Simulation() {
           result={result}
         />
       </div>
-      {toast && <Toast message={toast} onDismiss={() => setToast(null)} />}
+      {toast && <Toast message={toast} onDismiss={dismissToast} />}
     </div>
   )
 }

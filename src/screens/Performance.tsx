@@ -4,25 +4,7 @@ import QueueSelector from '../components/QueueSelector'
 import { currentQueue, transfersInto, useQueueContext } from '../queueState'
 import { getMetrics } from '../data/queues'
 import { rosterFor, DAILY_TARGET } from '../data/team'
-
-const css = {
-  brand: 'var(--brand)',
-  danger: 'var(--danger)',
-  warning: 'var(--warning)',
-  info: 'var(--info)',
-  surface: 'var(--surface)',
-  surfacePage: 'var(--surface-page)',
-  surfaceMuted: 'var(--surface-muted)',
-  border: 'var(--border)',
-  textPrimary: 'var(--text-primary)',
-  textSecondary: 'var(--text-secondary)',
-  textTertiary: 'var(--text-tertiary)',
-}
-
-const font = {
-  heading: 'var(--font-heading)',
-  body: 'var(--font-body)',
-}
+import { css, font } from '../theme'
 
 // How far through the workday "Now" sits — shared by the chart's target-pace
 // line and the daily-goal KPI so both judge pace against the same moment.

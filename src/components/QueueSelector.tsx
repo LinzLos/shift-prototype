@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { queues } from '../data/queues'
 import { useQueueContext } from '../queueState'
+import { font } from '../theme'
 
 // Shared header queue-switcher used by Queue Monitor / Simulation / Performance /
 // Roster. Trigger matches the previous static queue label (heading face 600/16px
@@ -12,11 +13,6 @@ import { useQueueContext } from '../queueState'
 // so callers don't need to thread props through their HeaderBar components.
 // Overview stays untouched — Overview *is* the queue picker; a dropdown on top
 // of the picker screen would be redundant.
-
-const font = {
-  heading: 'var(--font-heading)',
-  body: 'var(--font-body)',
-}
 
 const CATEGORY_ORDER = ['Review', 'Eligibility', 'Closing', 'Fulfillment', 'Exceptions', 'Audit'] as const
 

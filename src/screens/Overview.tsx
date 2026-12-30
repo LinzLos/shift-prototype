@@ -3,25 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useQueueContext } from '../queueState'
 import LiveIndicator from '../components/LiveIndicator'
 import { queues, categories, type QueueDef } from '../data/queues'
-
-const css = {
-  brand: 'var(--brand)',
-  danger: 'var(--danger)',
-  warning: 'var(--warning)',
-  info: 'var(--info)',
-  surface: 'var(--surface)',
-  surfacePage: 'var(--surface-page)',
-  surfaceMuted: 'var(--surface-muted)',
-  border: 'var(--border)',
-  textPrimary: 'var(--text-primary)',
-  textSecondary: 'var(--text-secondary)',
-  textTertiary: 'var(--text-tertiary)',
-}
-
-const font = {
-  heading: 'var(--font-heading)',
-  body: 'var(--font-body)',
-}
+import { css, font } from '../theme'
 
 // ─── Icons ───────────────────────────────────────────────────────────────────
 
