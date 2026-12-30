@@ -145,7 +145,8 @@ export function trainedElsewhereFor(queue: string): TeamMember[] {
     if (candidates.length === 0) continue
     const member = candidates[poolHash(`${queue}::home::${home}`) % candidates.length]
     taken.add(member.name)
-    picks.push({ ...member, assignedQueue: home, trainedQueues: [home, queue] })
+    // They keep the training their home roster lists, plus this queue.
+    picks.push({ ...member, assignedQueue: home, trainedQueues: member.trainedQueues.includes(queue) ? member.trainedQueues : [...member.trainedQueues, queue] })
   }
   return picks
 }

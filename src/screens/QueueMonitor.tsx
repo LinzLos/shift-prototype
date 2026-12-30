@@ -694,7 +694,7 @@ function CapacityCard({ queue, onReassign, transferred, movedAway, isRealTime, c
   // live view only; a historical range shows the team as it was.
   const base = getWorkloads(queue)
   const arrivals = isRealTime ? transferred : []
-  const stayed = base.filter((w) => !movedAway.includes(w.name))
+  const stayed = isRealTime ? base.filter((w) => !movedAway.includes(w.name)) : base
   const people = [
     ...arrivals.map((name) => ({ name, loans: null as number | null, fill: 0, isNew: true })),
     ...stayed.map((w) => ({ name: w.name, loans: w.loans as number | null, fill: w.fill, isNew: false })),
