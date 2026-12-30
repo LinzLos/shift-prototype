@@ -1,7 +1,7 @@
 import LedgerChart from '../components/LedgerChart'
 import LiveIndicator from '../components/LiveIndicator'
 import QueueSelector from '../components/QueueSelector'
-import { transfersInto, useQueueContext } from '../queueState'
+import { currentQueue, transfersInto, useQueueContext } from '../queueState'
 import { getMetrics } from '../data/queues'
 import { rosterFor, DAILY_TARGET } from '../data/team'
 
@@ -353,11 +353,14 @@ function PerformanceTable({ rows, queue }: { rows: PerfRow[]; queue: string }) {
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
+// Shown under a card when the queue has nobody with a day of work to report.
+const NO_TEAM_NOTE = 'No specialists with completed work today'
+
 export default function Performance() {
   const { selectedQueue, reassignments } = useQueueContext()
   // Ledger-applied roster: departures drop off, this session's arrivals are
   // prepended (with no stats yet) — only for the queue they moved TO.
-  const members = rosterFor(selectedQueue).filter((m) => (reassignments[m.name] ?? selectedQueue) === selectedQueue)
+  const members = rosterFor(selectedQueue).filter((m) => currentQueue(reassignments, selectedQueue, m.name) === selectedQueue)
   const arrivals = transfersInto(selectedQueue, reassignments).filter((n) => !members.some((m) => m.name === n))
   // The handle-time target is the selected queue's own target — the same one
   // Queue Monitor judges this queue against.
@@ -365,10 +368,14 @@ export default function Performance() {
 
   // Every number below is computed from the same team data the table renders,
   // so the KPIs can't disagree with the rows.
+  // A queue can end up with nobody who has worked a day in it (the whole team
+  // was moved out). There is then nothing to average, so the cards show a dash
+  // and the chart is left out, instead of dividing by zero.
+  const hasTeam = members.length > 0
   const completedToday = members.reduce((n, m) => n + m.completedToday, 0)
-  const handleAvg = Math.round((members.reduce((n, m) => n + m.handleHours, 0) / members.length) * 10) / 10
+  const handleAvg = hasTeam ? Math.round((members.reduce((n, m) => n + m.handleHours, 0) / members.length) * 10) / 10 : 0
   const onTarget = members.filter((m) => m.completedToday >= DAILY_TARGET).length
-  const teamTargetPct = Math.round((onTarget / members.length) * 100)
+  const teamTargetPct = hasTeam ? Math.round((onTarget / members.length) * 100) : 0
   const dailyGoal = DAILY_TARGET * members.length
   const onPace = completedToday >= Math.round(NOW_DAY_FRACTION * dailyGoal)
 
@@ -391,25 +398,25 @@ export default function Performance() {
       <div className="kpi-row" style={{ display: 'flex', gap: 12 }}>
         <KpiCard
           label="Loans Completed"
-          value={`${completedToday}`}
-          sub={`${Math.round((completedToday / dailyGoal) * 100)}% of today's goal (${dailyGoal})`}
-          subColor={onPace ? css.brand : css.warning}
+          value={hasTeam ? `${completedToday}` : '—'}
+          sub={hasTeam ? `${Math.round((completedToday / dailyGoal) * 100)}% of today's goal (${dailyGoal})` : NO_TEAM_NOTE}
+          subColor={!hasTeam ? undefined : onPace ? css.brand : css.warning}
         />
         <KpiCard
           label="Handle Time Avg."
-          value={`${handleAvg}h`}
+          value={hasTeam ? `${handleAvg}h` : '—'}
           sub={`Target ${targetHours}h`}
-          subColor={handleAvg > targetHours ? css.danger : css.brand}
+          subColor={!hasTeam ? undefined : handleAvg > targetHours ? css.danger : css.brand}
         />
         <KpiCard
           label="Team Target"
-          value={`${teamTargetPct}%`}
-          sub={`${onTarget} of ${members.length} members on target`}
+          value={hasTeam ? `${teamTargetPct}%` : '—'}
+          sub={hasTeam ? `${onTarget} of ${members.length} members on target` : NO_TEAM_NOTE}
           scopePill="Today only"
         />
       </div>
 
-      <ThroughputChart completedToday={completedToday} handleAvg={handleAvg} teamSize={members.length} />
+      {hasTeam && <ThroughputChart completedToday={completedToday} handleAvg={handleAvg} teamSize={members.length} />}
       <PerformanceTable rows={rows} queue={selectedQueue} />
     </div>
   )

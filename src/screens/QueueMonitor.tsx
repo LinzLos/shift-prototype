@@ -4,7 +4,7 @@ import RosterModal from '../components/RosterModal'
 import LedgerChart from '../components/LedgerChart'
 import QueueSelector from '../components/QueueSelector'
 import Toast from '../components/Toast'
-import { transfersInto, useQueueContext } from '../queueState'
+import { transfersInto, transfersOutOf, useQueueContext } from '../queueState'
 import { RULES, formatThreshold } from '../data/rules'
 import { NO_APPLIED_RULES, currentThreshold } from '../data/simulation'
 import {
@@ -886,7 +886,7 @@ export default function QueueMonitor() {
   const isRealTime = activeTab === 'Real Time'
   // Only this queue's arrivals show here — the ledger keys transfers by target.
   const transferred = transfersInto(queue, reassignments)
-  const movedAway = Object.keys(reassignments).filter((n) => reassignments[n] !== queue)
+  const movedAway = transfersOutOf(queue, reassignments)
 
   const period = getPeriodData(queue, (PERIOD_KEYS as string[]).includes(activeTab) ? activeTab as PeriodKey : 'Custom')
 
@@ -924,7 +924,7 @@ export default function QueueMonitor() {
 
   function handleApply(count: number, source: string, names: string[]) {
     setShowModal(false)
-    applyTransfer(names, queue)
+    applyTransfer(names, source, queue)
     markActioned(queue)
     setToast(`${count} specialist${count !== 1 ? 's' : ''} moved from ${source} to ${queue}`)
     setTimeout(() => setToast(null), 4000)

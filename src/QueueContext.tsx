@@ -1,7 +1,7 @@
 // Provider that holds the shared queue state (see queueState.ts) for the whole app.
 import { useState } from 'react'
 import type { SimCondition } from './data/simulation'
-import { QueueContext, type MonitorPrefs, type SimScenario } from './queueState'
+import { QueueContext, moveKey, type MonitorPrefs, type SimScenario } from './queueState'
 
 export function QueueProvider({ children }: { children: React.ReactNode }) {
   const [selectedQueue, setSelectedQueue] = useState<string>('Refinance')
@@ -14,10 +14,10 @@ export function QueueProvider({ children }: { children: React.ReactNode }) {
   function markActioned(queue: string) {
     setActioned(prev => prev.includes(queue) ? prev : [...prev, queue])
   }
-  function applyTransfer(names: string[], target: string) {
+  function applyTransfer(names: string[], source: string, target: string) {
     setReassignments(prev => {
       const next = { ...prev }
-      for (const n of names) next[n] = target
+      for (const n of names) next[moveKey(source, n)] = target
       return next
     })
   }

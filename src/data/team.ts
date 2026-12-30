@@ -9,6 +9,7 @@
 // from the shared FILL_NAMES pool so switching queues never lands on an empty
 // Roster or NaN-filled Performance page. Same queue → same names/numbers.
 
+import { moveKey } from '../queueState'
 import { FILL_NAMES, getMetrics, getWorkloads, poolHash, queues } from './queues'
 
 export type TeamMember = {
@@ -193,7 +194,7 @@ function sourceStatusFor(queue: string): { health: QueueHealth; capacityPct: num
  * already been moved (to anywhere).
  */
 export function getSourceQueues(target: string, reassignments: Record<string, string>): SourceQueue[] {
-  const candidates = trainedElsewhereFor(target).filter((m) => !(m.name in reassignments))
+  const candidates = trainedElsewhereFor(target).filter((m) => !(moveKey(m.assignedQueue, m.name) in reassignments))
   const byQueue = new Map<string, TeamMember[]>()
   for (const c of candidates) {
     const list = byQueue.get(c.assignedQueue) ?? []
