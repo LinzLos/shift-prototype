@@ -28,8 +28,8 @@ export const DAILY_TARGET = 8
 export const team: TeamMember[] = [
   { name: 'Simone Adeyemi', assignedQueue: 'Refinance', trainedQueues: ['Refinance', 'New Purchase Applications', 'Clear to Close'], daysInQueue: 3,  completedToday: 12, handleHours: 3.8 },
   { name: 'Theo Bateman',   assignedQueue: 'Refinance', trainedQueues: ['Refinance', 'Employment History Review'],                   daysInQueue: 5,  completedToday: 11, handleHours: 4.0 },
-  { name: 'Steph Curry',    assignedQueue: 'Refinance', trainedQueues: ['Refinance', 'Title & Escrow Coordination'],                 daysInQueue: 10, completedToday: 10, handleHours: 3.6 },
-  { name: 'Draymond Green', assignedQueue: 'Refinance', trainedQueues: ['Refinance', 'Deed Recording'],                              daysInQueue: 12, completedToday: 9,  handleHours: 4.1 },
+  { name: 'Stella Carver',    assignedQueue: 'Refinance', trainedQueues: ['Refinance', 'Title & Escrow Coordination'],                 daysInQueue: 10, completedToday: 10, handleHours: 3.6 },
+  { name: 'Dalia Greer', assignedQueue: 'Refinance', trainedQueues: ['Refinance', 'Deed Recording'],                              daysInQueue: 12, completedToday: 9,  handleHours: 4.1 },
   { name: 'Jordan Marks',   assignedQueue: 'Refinance', trainedQueues: ['Refinance', 'Credit Score Review'],                         daysInQueue: 18, completedToday: 9,  handleHours: 4.2 },
   { name: 'Chris Navarro',  assignedQueue: 'Refinance', trainedQueues: ['Refinance', 'New Purchase Applications'],                   daysInQueue: 7,  completedToday: 8,  handleHours: 5.2 },
   { name: 'Aaliya Frost',   assignedQueue: 'Refinance', trainedQueues: ['Refinance', 'Income Verification'],                         daysInQueue: 4,  completedToday: 8,  handleHours: 5.7 },
@@ -49,7 +49,7 @@ export const team: TeamMember[] = [
   { name: 'Ines Castillo',  assignedQueue: 'New Purchase Applications',   trainedQueues: ['New Purchase Applications', 'Refinance'],   daysInQueue: 6,  completedToday: 9, handleHours: 3.9 },
   { name: 'Ravi Nair',      assignedQueue: 'New Purchase Applications',   trainedQueues: ['New Purchase Applications', 'Refinance'],   daysInQueue: 14, completedToday: 8, handleHours: 4.3 },
   { name: 'Tomás Rivera',   assignedQueue: 'Title & Escrow Coordination', trainedQueues: ['Title & Escrow Coordination', 'Refinance'], daysInQueue: 17, completedToday: 7, handleHours: 4.6 },
-  { name: 'Ryan Coogler',   assignedQueue: 'Deed Recording',              trainedQueues: ['Deed Recording', 'Refinance'],              daysInQueue: 5,  completedToday: 8, handleHours: 4.1 },
+  { name: 'Rowan Cooper',   assignedQueue: 'Deed Recording',              trainedQueues: ['Deed Recording', 'Refinance'],              daysInQueue: 5,  completedToday: 8, handleHours: 4.1 },
 ]
 
 export function assignedTo(queue: string): TeamMember[] {
