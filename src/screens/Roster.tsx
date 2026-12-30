@@ -30,7 +30,7 @@ const font = {
 
 function HeaderBar() {
   return (
-    <div style={{
+    <div className="screen-header" style={{
       background: css.surfacePage,
       border: `1px solid ${css.border}`,
       borderRadius: 10,

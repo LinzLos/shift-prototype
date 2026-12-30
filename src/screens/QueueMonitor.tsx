@@ -83,7 +83,7 @@ function HeaderBar({ queue, activeTab, onTabChange, customLabel, showDatePicker,
 }) {
   const risk = getRiskLine(queue)
   return (
-    <div style={{
+    <div className="screen-header" style={{
       background: css.surfacePage,
       border: `1px solid ${css.border}`,
       borderRadius: 10,
@@ -939,12 +939,12 @@ export default function QueueMonitor() {
       {!isRealTime && <HistoricalBanner tab={customLabel ?? activeTab} />}
 
       {/* KPI row */}
-      <div style={{ display: 'flex', gap: 16 }}>
+      <div className="kpi-row" style={{ display: 'flex', gap: 16 }}>
         {period.kpis.map((c) => <KpiCard key={c.label} {...c} />)}
       </div>
 
       {/* Main row: left col (alerts + chart) | right col (capacity + rankings) */}
-      <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+      <div className="phone-stack" style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
         <div style={{ flex: 1 }}>
           <AlertsCard onReassign={pointToReassign} onRoster={() => navigate('/roster')} onLoans={() => navigate('/loans', { state: { queue, days: 5, label: '≤5 days to close', source: 'closing-risk alert', from: 'queue-monitor' } })} transferred={transferred} isRealTime={isRealTime} periodAlerts={period.alerts} chartData={period.chart} />
         </div>

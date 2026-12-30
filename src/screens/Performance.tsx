@@ -32,7 +32,7 @@ const NOW_DAY_FRACTION = 0.92
 
 function HeaderBar() {
   return (
-    <div style={{
+    <div className="screen-header" style={{
       background: css.surfacePage,
       border: `1px solid ${css.border}`,
       borderRadius: 10,
@@ -383,7 +383,7 @@ export default function Performance() {
       <HeaderBar />
 
       {/* KPI Row */}
-      <div style={{ display: 'flex', gap: 12 }}>
+      <div className="kpi-row" style={{ display: 'flex', gap: 12 }}>
         <KpiCard
           label="Loans Completed"
           value={`${completedToday}`}

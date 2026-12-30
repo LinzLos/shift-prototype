@@ -106,7 +106,7 @@ function EditIcon() {
 
 function HeaderBar() {
   return (
-    <div style={{
+    <div className="screen-header" style={{
       background: css.surfacePage,
       border: `1px solid ${css.border}`,
       borderRadius: 10,
@@ -1146,7 +1146,7 @@ export default function Simulation() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <HeaderBar />
-      <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+      <div className="phone-stack" style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
         <ConditionBuilder
           conditions={conditions}
           phase={phase}
