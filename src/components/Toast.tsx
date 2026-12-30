@@ -14,7 +14,7 @@ export default function Toast({ message, onDismiss }: { message: string; onDismi
       display: 'flex',
       alignItems: 'center',
       gap: 10,
-      boxShadow: '0 4px 20px rgba(0,0,0,0.18)',
+      boxShadow: 'var(--shadow-dropdown)',
       whiteSpace: 'nowrap',
     }}>
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -30,7 +30,7 @@ export default function Toast({ message, onDismiss }: { message: string; onDismi
         style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, marginLeft: 4, display: 'flex', alignItems: 'center' }}
       >
         <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-          <path d="M2 2L8 8M8 2L2 8" stroke="rgba(255,255,255,0.5)" strokeWidth="1.4" strokeLinecap="round" />
+          <path d="M2 2L8 8M8 2L2 8" stroke="color-mix(in srgb, var(--text-inverse) 50%, transparent)" strokeWidth="1.4" strokeLinecap="round" />
         </svg>
       </button>
     </div>,

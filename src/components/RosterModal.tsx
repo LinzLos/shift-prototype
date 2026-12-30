@@ -54,9 +54,9 @@ function MinusCircleIcon() {
 function UserCircleIcon() {
   return (
     <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-      <circle cx="16" cy="16" r="12.5" stroke="#8a7e7d" strokeWidth="1" fill="none" />
-      <circle cx="16" cy="13" r="3.5" stroke="#8a7e7d" strokeWidth="1.2" fill="none" />
-      <path d="M9 24c0-3.866 3.134-7 7-7s7 3.134 7 7" stroke="#8a7e7d" strokeWidth="1.2" strokeLinecap="round" fill="none" />
+      <circle cx="16" cy="16" r="12.5" stroke="var(--text-tertiary)" strokeWidth="1" fill="none" />
+      <circle cx="16" cy="13" r="3.5" stroke="var(--text-tertiary)" strokeWidth="1.2" fill="none" />
+      <path d="M9 24c0-3.866 3.134-7 7-7s7 3.134 7 7" stroke="var(--text-tertiary)" strokeWidth="1.2" strokeLinecap="round" fill="none" />
     </svg>
   )
 }
@@ -80,7 +80,7 @@ function CaretDownIcon() {
 function SparkIcon() {
   return (
     <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-      <path d="M6.5 1L7.8 5.2H12L8.6 7.8L9.9 12L6.5 9.4L3.1 12L4.4 7.8L1 5.2H5.2L6.5 1Z" fill="#1b4079" stroke="#1b4079" strokeWidth="0.5" strokeLinejoin="round" />
+      <path d="M6.5 1L7.8 5.2H12L8.6 7.8L9.9 12L6.5 9.4L3.1 12L4.4 7.8L1 5.2H5.2L6.5 1Z" fill="var(--info)" stroke="var(--info)" strokeWidth="0.5" strokeLinejoin="round" />
     </svg>
   )
 }
@@ -101,7 +101,7 @@ function InfoPill({ label }: { label: string }) {
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-      background: 'var(--info-light)', border: '1px solid #afbcd0', borderRadius: 100,
+      background: 'var(--info-light)', border: '1px solid var(--info-mid)', borderRadius: 100,
       padding: '0 8px', height: 23,
       fontFamily: font.body, fontSize: 12, fontWeight: 700, color: 'var(--info)',
       whiteSpace: 'nowrap',
@@ -115,7 +115,7 @@ function InfoPill({ label }: { label: string }) {
 
 const healthColor: Record<QueueHealth, string> = {
   healthy: 'var(--brand)',
-  warning: '#8a5c00',
+  warning: 'var(--warning)',
   'at-risk': 'var(--danger)',
 }
 const healthLabel: Record<QueueHealth, string> = {
@@ -126,12 +126,12 @@ const healthLabel: Record<QueueHealth, string> = {
 const healthBg: Record<QueueHealth, string> = {
   healthy: 'var(--brand-light)',
   warning: 'var(--warning-light)',
-  'at-risk': 'rgba(206,67,10,0.06)',
+  'at-risk': 'var(--danger-light)',
 }
 const healthBorder: Record<QueueHealth, string> = {
   healthy: 'var(--brand-mid)',
   warning: 'var(--warning-mid)',
-  'at-risk': 'rgba(206,67,10,0.2)',
+  'at-risk': 'var(--danger-mid)',
 }
 
 function HealthPill({ health, capacityPct }: { health: QueueHealth; capacityPct: number }) {
@@ -166,7 +166,7 @@ function SummaryBar({ source, stagedCount, target, targetCurrent }: {
 
   // Center cell: dashed neutral when nothing staged (frame "incomplete"), solid health color once staging begins
   const centerTopBottom = stagedCount === 0
-    ? '1.5px dashed #AD9B9A'
+    ? '1.5px dashed var(--border-dashed)'
     : `1.5px solid ${solidColor}`
 
   const cells = [
@@ -287,7 +287,7 @@ function SourceQueuePicker({
         <div style={{
           position: 'absolute', top: 38, left: 0, right: 0, zIndex: 100,
           background: css.surface, border: `1px solid ${css.border}`,
-          borderRadius: 8, boxShadow: '0 4px 16px rgba(0,0,0,0.10)',
+          borderRadius: 8, boxShadow: 'var(--shadow-dropdown)',
           overflow: 'hidden',
         }}>
           {sourceQueues.map((q) => {
@@ -319,7 +319,7 @@ function SourceQueuePicker({
                       <span style={{
                         fontFamily: font.body, fontSize: 9, fontWeight: 700,
                         color: 'var(--info)', background: 'var(--info-light)',
-                        border: '0.8px solid #afbcd0', borderRadius: 100,
+                        border: '0.8px solid var(--info-mid)', borderRadius: 100,
                         padding: '2px 6px', letterSpacing: '0.4px',
                       }}>
                         SUGGESTED
@@ -333,10 +333,10 @@ function SourceQueuePicker({
                 </span>
                 {q.warningReason && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 2 }}>
-                    <WarningIcon color={q.health === 'at-risk' ? 'var(--danger)' : '#8a5c00'} />
+                    <WarningIcon color={q.health === 'at-risk' ? 'var(--danger)' : 'var(--warning)'} />
                     <span style={{
                       fontFamily: font.body, fontSize: 10,
-                      color: q.health === 'at-risk' ? 'var(--danger)' : '#8a5c00',
+                      color: q.health === 'at-risk' ? 'var(--danger)' : 'var(--warning)',
                     }}>
                       {q.warningReason}
                     </span>
@@ -356,7 +356,7 @@ function SourceQueuePicker({
 function AISuggestionBanner({ reason }: { reason: string }) {
   return (
     <div style={{
-      background: 'var(--info-light)', border: '1px solid #afbcd0', borderRadius: 8,
+      background: 'var(--info-light)', border: '1px solid var(--info-mid)', borderRadius: 8,
       padding: '7px 10px', display: 'flex', alignItems: 'flex-start', gap: 7,
     }}>
       <div style={{ flexShrink: 0, marginTop: 1 }}>
@@ -375,9 +375,9 @@ function AISuggestionBanner({ reason }: { reason: string }) {
 // ─── Source Warning Banner ────────────────────────────────────────────────────
 
 function SourceWarningBanner({ reason, health }: { reason: string; health: QueueHealth }) {
-  const color = health === 'at-risk' ? 'var(--danger)' : '#8a5c00'
-  const bg = health === 'at-risk' ? 'rgba(206,67,10,0.06)' : 'var(--warning-light)'
-  const border = health === 'at-risk' ? 'rgba(206,67,10,0.2)' : 'var(--warning-mid)'
+  const color = health === 'at-risk' ? 'var(--danger)' : 'var(--warning)'
+  const bg = health === 'at-risk' ? 'var(--danger-light)' : 'var(--warning-light)'
+  const border = health === 'at-risk' ? 'var(--danger-mid)' : 'var(--warning-mid)'
   return (
     <div style={{
       background: bg, border: `1px solid ${border}`, borderRadius: 8,
@@ -472,7 +472,7 @@ function LeftPanel({
               style={{
                 display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left',
                 padding: '8px 18px', border: 'none', borderTop: `1px solid ${css.border}`,
-                background: isStaged ? 'rgba(98,148,96,0.06)' : css.surface,
+                background: isStaged ? 'var(--success-light)' : css.surface,
                 cursor: 'pointer',
               }}
             >
@@ -581,7 +581,7 @@ function RightPanel({
               style={{
                 display: 'flex', alignItems: 'center', gap: 12,
                 padding: '8px 18px', borderBottom: `1px solid var(--brand-mid)`,
-                background: 'rgba(98,148,96,0.06)',
+                background: 'var(--success-light)',
               }}
             >
               <CheckCircleIcon />
@@ -814,7 +814,7 @@ function RosterModalBody({ target = 'Refinance', onClose, onApply }: RosterModal
               disabled={staged.length === 0}
               style={{
                 height: 36, padding: '0 24px',
-                background: staged.length > 0 ? 'var(--brand)' : '#d9d9d9',
+                background: staged.length > 0 ? 'var(--brand)' : 'var(--border)',
                 border: 'none', borderRadius: 6,
                 fontFamily: font.body, fontSize: 12, fontWeight: 700,
                 color: staged.length > 0 ? 'var(--text-inverse)' : css.textTertiary,

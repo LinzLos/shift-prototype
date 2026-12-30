@@ -106,13 +106,13 @@ function QueueLoadBar({ loans }: { loans: number | null }) {
       }}>
         {loans} loans
       </span>
-      <div style={{ position: 'relative', height: 4, borderRadius: 12, background: '#d9d9d9', overflow: 'hidden' }}>
+      <div style={{ position: 'relative', height: 4, borderRadius: 12, background: 'var(--border)', overflow: 'hidden' }}>
         <div style={{
           position: 'absolute',
           top: 0, left: 0, bottom: 0,
           width: `${fillPct}%`,
           borderRadius: 12,
-          background: 'linear-gradient(to right, #bfc7d4, #8195b5)',
+          background: 'linear-gradient(to right, var(--cobalt-200), var(--cobalt-400))',
         }} />
       </div>
     </div>
@@ -333,7 +333,7 @@ function RosterTable({
             alignItems: 'center',
             padding: '10px 22px',
             borderBottom: i < rows.length - 1 ? `1px solid ${css.border}` : 'none',
-            background: s.isNew ? 'rgba(98,148,96,0.05)' : css.surface,
+            background: s.isNew ? 'var(--success-light)' : css.surface,
             gap: 0,
           }}
         >

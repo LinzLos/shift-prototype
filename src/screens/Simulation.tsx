@@ -153,7 +153,7 @@ function AttributePill({ label }: { label: string }) {
 function InsightBanner({ text }: { text: string }) {
   return (
     <div style={{
-      background: 'var(--info-light)', border: '1px solid #afbcd0', borderRadius: 10,
+      background: 'var(--info-light)', border: '1px solid var(--info-mid)', borderRadius: 10,
       padding: '8px 12px', fontFamily: font.body, fontSize: 13, color: css.info, lineHeight: 1.4,
     }}>
       {text}
@@ -638,7 +638,7 @@ function ConditionBuilder({
 
 const changePillStyles = {
   positive: { bg: 'var(--accent-light)',             border: 'var(--chart-azure)',              color: css.info    },
-  negative: { bg: 'rgba(206,67,10,0.08)', border: 'rgba(206,67,10,0.3)', color: css.danger  },
+  negative: { bg: 'var(--danger-light)', border: 'var(--danger-mid)', color: css.danger  },
 }
 
 function ClosingPill({ label }: { label: string }) {
@@ -866,7 +866,7 @@ function SimulationResults({
               </span>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 {[
-                  { label: 'Promoted',  color: '#5B9BD5'       },
+                  { label: 'Promoted',  color: 'var(--chart-azure)'       },
                   { label: 'Demoted',   color: css.danger       },
                 ].map(({ label, color }) => (
                   <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
@@ -918,7 +918,7 @@ function SimulationResults({
             <div
               className="fade-up"
               style={{
-                background: 'rgba(98,148,96,0.08)', border: '1px solid var(--brand-mid)',
+                background: 'var(--success-light)', border: '1px solid var(--brand-mid)',
                 borderRadius: 10, padding: '12px 16px',
                 display: 'flex', alignItems: 'center', gap: 10,
               }}
