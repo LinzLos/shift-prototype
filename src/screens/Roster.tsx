@@ -3,7 +3,7 @@ import RosterModal from '../components/RosterModal'
 import Toast from '../components/Toast'
 import LiveIndicator from '../components/LiveIndicator'
 import QueueSelector from '../components/QueueSelector'
-import { useQueueContext } from '../queueState'
+import { currentQueue, useQueueContext } from '../queueState'
 import { getMetrics, getWorkloads } from '../data/queues'
 import { rosterFor, trainedElsewhereFor, type TeamMember } from '../data/team'
 
@@ -198,7 +198,7 @@ function buildRows(reassignments: Record<string, string>, queue: string): Roster
     for (const w of getWorkloads(q)) loadByName.set(`${q}:${w.name}`, w.loans)
   }
   const rows = relevant.map((m: TeamMember): RosterRow => {
-    const effectiveQueue = reassignments[m.name] ?? m.assignedQueue
+    const effectiveQueue = currentQueue(reassignments, m.assignedQueue, m.name)
     const isNew = effectiveQueue !== m.assignedQueue
     // Synthetic trained-elsewhere folks may not appear in their home queue's
     // padded workload list — fall back to that queue's average load rather
@@ -391,7 +391,7 @@ export default function Roster() {
 
   function handleApply(count: number, source: string, names: string[]) {
     setShowModal(false)
-    applyTransfer(names, selectedQueue)
+    applyTransfer(names, source, selectedQueue)
     markActioned(selectedQueue)
     setToast(`${count} specialist${count !== 1 ? 's' : ''} moved from ${source} to ${selectedQueue}`)
     setTimeout(() => setToast(null), 4000)

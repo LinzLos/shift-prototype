@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { getSourceQueues, rosterFor, type QueueHealth, type SourceQueue } from '../data/team'
-import { transfersInto, useQueueContext } from '../queueState'
+import { currentQueue, transfersInto, useQueueContext } from '../queueState'
 
 const css = {
   brand: 'var(--brand)',
@@ -664,7 +664,7 @@ function RosterModalBody({ target = 'Refinance', onClose, onApply }: RosterModal
   // One headcount, ledger-applied: the target's derived roster minus anyone
   // moved away, with this session's arrivals listed first (no duplicates —
   // arrivals come from other queues' rosters by construction).
-  const baseNames = rosterFor(target).map((m) => m.name).filter((n) => (reassignments[n] ?? target) === target)
+  const baseNames = rosterFor(target).map((m) => m.name).filter((n) => currentQueue(reassignments, target, n) === target)
   const incoming = transfersInto(target, reassignments).filter((n) => !baseNames.includes(n))
   const currentNames = [...incoming, ...baseNames]
   const initial: SourceQueue | undefined = sourceQueues.find((q) => q.suggested) ?? sourceQueues[0]
