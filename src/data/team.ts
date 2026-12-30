@@ -6,8 +6,8 @@
 // Loans all read from here so headcounts and identities agree across screens.
 //
 // For every OTHER queue, `rosterFor(queue)` synthesizes a deterministic roster
-// from the shared FILL_NAMES pool so switching queues never lands on an empty
-// Roster or NaN-filled Performance page. Same queue → same names/numbers.
+// from the shared FILL_NAMES pool so switching queues does not land on an empty
+// Roster. (A queue can still be emptied by moving its whole team; Performance handles that.) Same queue → same names/numbers.
 
 import { moveKey } from '../queueState'
 import { FILL_NAMES, getMetrics, getWorkloads, poolHash, queues } from './queues'
@@ -55,15 +55,6 @@ export const team: TeamMember[] = [
 
 export function assignedTo(queue: string): TeamMember[] {
   return team.filter((m) => m.assignedQueue === queue)
-}
-
-export function trainedFor(queue: string): TeamMember[] {
-  return team.filter((m) => m.trainedQueues.includes(queue))
-}
-
-/** Cross-trained for `queue` but currently assigned elsewhere. */
-export function transferCandidatesFor(queue: string): TeamMember[] {
-  return team.filter((m) => m.assignedQueue !== queue && m.trainedQueues.includes(queue))
 }
 
 // ─── Synthetic rosters for non-canonical queues ───────────────────────────────

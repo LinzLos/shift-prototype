@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import Sidenave from './Sidenav'
+import Sidenav from './Sidenav'
 import { isActivePath, navItems } from './navItems'
 import { useTheme } from './useTheme'
 
@@ -15,7 +15,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
       {/* The rail: a floating card, on screens wide and tall enough for it. */}
       <div className="shell-rail">
-        <Sidenave />
+        <Sidenav />
       </div>
 
       {/* MAIN CONTENT */}

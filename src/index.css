@@ -40,22 +40,6 @@
 .toast-enter { animation: toastIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .fade-up { animation: fadeUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-@keyframes drawPath {
-  from { stroke-dashoffset: 1000; }
-  to   { stroke-dashoffset: 0; }
-}
-@keyframes dotPop {
-  from { opacity: 0; transform: scale(0); }
-  to   { opacity: 1; transform: scale(1); }
-}
-@keyframes riseBar {
-  from { transform: scaleY(0); }
-  to   { transform: scaleY(1); }
-}
 @keyframes jump-shaking {
   0%   { transform: translateX(0); }
   25%  { transform: translateY(-9px); }
@@ -105,7 +89,6 @@
 .nav-item-wrap a { transition: background 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease; }
 .nav-item-wrap:hover a { background: var(--surface-muted) !important; }
 
-/* Tiny Wire credit footer */
 /* ─── Shell ────────────────────────────────────────────────────────────────────
    The rail on screens with room for it; the bar along the bottom on phones. */
 .shell-rail {

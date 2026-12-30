@@ -2,7 +2,7 @@ import { useId, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 
 /*
- * LedgerChart — the "Ledger" data-viz lens from the Viz Lab, generalized for
+ * LedgerChart — the "Ledger" chart style (first explored in the archived Viz Lab), generalized for
  * production screens. Smooth area-filled primary line, dashed comparison
  * line(s), quiet gridlines, fixed-size axis labels (HTML overlay so they don't
  * scale with the responsive SVG), animated draw-in, and a hover scrubber with a
@@ -19,7 +19,7 @@ const font = {
   body: 'var(--font-body)',
 }
 
-// Ledger easing — smooth, confident draw-in (matches the Viz Lab Ledger lens).
+// Ledger easing — smooth, confident draw-in.
 const DRAW = { duration: 0.9, ease: [0.16, 1, 0.3, 1] as const }
 
 export type SeriesVariant = 'area' | 'line' | 'dashed' | 'reference'
@@ -60,7 +60,7 @@ export type LedgerChartProps = {
   animate?: boolean
 }
 
-// Smooth bezier through points (same curve the Viz Lab Ledger lens uses).
+// Smooth bezier through points.
 function smoothLine(pts: { x: number; y: number }[]) {
   if (pts.length < 2) return ''
   let d = `M ${pts[0].x} ${pts[0].y}`
