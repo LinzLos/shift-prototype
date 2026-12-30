@@ -897,6 +897,13 @@ export default function QueueMonitor() {
   const { toast, showToast, dismissToast } = useToast()
   // The date picker belongs to the queue it was opened on, so switching queue closes it.
   const [pickerQueue, setPickerQueue] = useState<string | null>(null)
+  // Closing it on a queue switch is done here, not by a click handler, so it
+  // also covers switching queue from the keyboard.
+  const [queueSeen, setQueueSeen] = useState(queue)
+  if (queueSeen !== queue) {
+    setQueueSeen(queue)
+    setPickerQueue(null)
+  }
   const [capacityHighlight, setCapacityHighlight] = useState(false)
   const capacityCardRef = useRef<HTMLDivElement>(null)
   const reassignButtonRef = useRef<HTMLButtonElement>(null)

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { LOAN_STAGES } from '../data/queues'
+import { LOAN_STAGES, poolHash } from '../data/queues'
 import { RULES, formatThreshold } from '../data/rules'
 import { NO_APPLIED_RULES, currentThreshold, rankLoans } from '../data/simulation'
 import { transfersInto, transfersOutOf, useQueueContext } from '../queueState'
@@ -118,15 +118,16 @@ export default function Loans() {
   const applied = appliedRules[queue] ?? NO_APPLIED_RULES
   const ranked = useMemo(() => rankLoans(queue, applied), [queue, applied])
   // Loans follow the move ledger: when someone is moved off this queue, their
-  // loans pass to the people working it now (arrivals included), in turn.
+  // loans pass to the people working it now (arrivals included).
   const LOANS = useMemo(() => {
     const gone = new Set(transfersOutOf(queue, reassignments))
     if (gone.size === 0) return ranked
     const names = [...new Set(ranked.map((l) => l.specialist))]
     const here = [...names.filter((n) => !gone.has(n)), ...transfersInto(queue, reassignments)]
-    let turn = 0
+    // The new owner is chosen from the loan's own id, not its place in the
+    // list, so a loan keeps the same owner when the ranking changes.
     return ranked.map((l) => gone.has(l.specialist)
-      ? { ...l, specialist: here.length > 0 ? here[turn++ % here.length] : 'Unassigned' }
+      ? { ...l, specialist: here.length > 0 ? here[poolHash(l.id) % here.length] : 'Unassigned' }
       : l)
   }, [ranked, queue, reassignments])
   const changedRules = RULES.filter((r) => currentThreshold(r, applied) !== r.live)

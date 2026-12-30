@@ -466,6 +466,7 @@ function ConditionBuilder({
   const canRun = conditions.length > 0 && !isRunning && !hasInvalid
 
   function handleAdd(c: ConditionData) {
+    if (isRunning) return   // the keyboard can still reach the form during a run
     onAdd(c)
     setAddingNew(false)
   }
@@ -1112,13 +1113,15 @@ export default function Simulation() {
   function handleRun() {
     // Record the result now. The bar is only the wait for it, so leaving the
     // screen mid-run and coming back shows the result instead of losing the run.
-    patchScenario({ phase: 'results', saved: false, applied: false })
+    // `applied` is left alone: editing a condition clears it, so a re-run of an
+    // applied scenario is still the applied one.
+    patchScenario({ phase: 'results', saved: false })
     setProgress(0)
     setRunningQueue(queue)
   }
 
   function handleModify() {
-    patchScenario({ phase: 'build', applied: false })
+    patchScenario({ phase: 'build' })
   }
 
   // While a run is in flight the conditions are fixed, so the result matches what was run.
