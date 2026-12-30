@@ -37,9 +37,8 @@ Six connected views, sharing one queue state:
 npm install
 npm run dev      # start the dev server (Vite)
 npm run build    # type-check + production build to dist/
-npm run check    # type-check + lint + build, the gate before any deploy
+npm run check    # type-check + lint + Tiny Wire drift check + build, the gate before any deploy
 npm run preview  # serve the production build
-npm run deploy   # drift-check vendored Tiny Wire tokens, then netlify deploy --prod --build
 ```
 
 ## Credits

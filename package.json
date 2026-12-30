@@ -8,10 +8,8 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "lint": "eslint .",
-    "check": "npm run typecheck && npm run lint && npm run build",
-    "preview": "vite preview",
-    "predeploy": "scripts/check-tinywire-drift.sh",
-    "deploy": "netlify deploy --prod --build"
+    "check": "npm run typecheck && npm run lint && scripts/check-tinywire-drift.sh && npm run build",
+    "preview": "vite preview"
   },
   "dependencies": {
     "framer-motion": "^12.38.0",
