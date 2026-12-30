@@ -553,6 +553,10 @@ function fmt(n: number) {
   return n.toLocaleString('en-US')
 }
 
+// Inflow must be at least this far ahead of outflow before a queue gets the
+// critical "inflow outpacing outflow" alert. 0.15 = 15% ahead.
+const FLOW_ALERT_GAP = 0.15
+
 export function getPeriodData(title: string, period: PeriodKey): PeriodData {
   const m = getMetrics(title)
   const p = PERIODS[period] ?? PERIODS['Custom']
@@ -603,6 +607,8 @@ export function getPeriodData(title: string, period: PeriodKey): PeriodData {
   const chartIn = p.inShape.map((s) => Math.round(s * inPeak))
   const target = p.xLabels.map(() => Math.round(outPeak * 0.9))
   const growing = net < 0
+  // How far inflow runs ahead of outflow, as a share of outflow (0.15 = 15% ahead).
+  const flowGap = outflow > 0 ? (inflow - outflow) / outflow : 0
   const bannerText = growing
     ? `Backlog growing — inflow has exceeded outflow ${isRT ? 'for 4 straight days' : p.phrase}`
     : `Outflow ahead of inflow — backlog shrinking ${p.phrase}`
@@ -626,13 +632,15 @@ export function getPeriodData(title: string, period: PeriodKey): PeriodData {
     })
     // Single-affordance: the Capacity card's button is the one canonical way to
     // open the reassign modal; this CTA just points there.
-    if (growing) alerts.push({
+    // Critical only when inflow is clearly ahead (see FLOW_ALERT_GAP). A queue
+    // that is close to balanced shows no flow alert, so the alert means something.
+    if (flowGap >= FLOW_ALERT_GAP) alerts.push({
       title: 'Inflow outpacing outflow for 4 consecutive days',
       body: 'Rebalance specialist load.',
       variant: 'critical',
       cta: { label: 'Go to Reassign Staff', action: 'reassign' },
     })
-    else alerts.push({
+    else if (!growing) alerts.push({
       title: 'Outflow ahead of inflow today',
       body: 'Queue is draining — no rebalance needed.',
       variant: 'warning',
