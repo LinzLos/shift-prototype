@@ -106,7 +106,7 @@ function EditIcon() {
 
 function HeaderBar() {
   return (
-    <div style={{
+    <div className="screen-header" style={{
       background: css.surfacePage,
       border: `1px solid ${css.border}`,
       borderRadius: 10,
@@ -877,6 +877,8 @@ function SimulationResults({
               </div>
             </div>
 
+            {/* On a phone the table keeps its columns and swipes sideways inside the card. */}
+            <div className="phone-scroll">
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ background: css.surfacePage }}>
@@ -908,6 +910,7 @@ function SimulationResults({
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
 
           {/* Footer CTA */}
@@ -1146,7 +1149,7 @@ export default function Simulation() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <HeaderBar />
-      <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+      <div className="phone-stack" style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
         <ConditionBuilder
           conditions={conditions}
           phase={phase}

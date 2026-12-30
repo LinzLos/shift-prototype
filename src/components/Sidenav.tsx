@@ -1,6 +1,7 @@
-import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import svgPaths from './svg-paths'
+import { isActivePath, navItems } from './navItems'
+import { useTheme } from './useTheme'
 
 function MenuBrand() {
   return (
@@ -42,14 +43,7 @@ function IconMoon() {
 }
 
 function ThemeToggle() {
-  const [dark, setDark] = useState(() => document.documentElement.getAttribute('data-theme') === 'dark')
-  const toggle = () => {
-    const next = !dark
-    setDark(next)
-    if (next) document.documentElement.setAttribute('data-theme', 'dark')
-    else document.documentElement.removeAttribute('data-theme')
-    try { localStorage.setItem('tw-theme', next ? 'dark' : 'light') } catch { /* ignore */ }
-  }
+  const { dark, toggle } = useTheme()
   return (
     <div className="nav-item-wrap" style={{ position: 'relative', display: 'flex', justifyContent: 'center' }}>
       <button
@@ -72,16 +66,6 @@ function ThemeToggle() {
     </div>
   )
 }
-
-const navItems = [
-  { path: '/',              label: 'Overview',      viewBox: '0 0 20 20.9592',   d: svgPaths.p9d7d500   },
-  { path: '/queue-monitor', label: 'Queue Monitor', viewBox: '0 0 22 20',        d: 'M21 10H17L14 19L8 1L5 10H1' },
-  { path: '/simulation',   label: 'Simulation',    viewBox: '0 0 20 16',        d: svgPaths.p13148300  },
-  { path: '/performance',  label: 'Performance',   viewBox: '0 0 21 21',        d: svgPaths.p266d6340  },
-  { path: '/roster',       label: 'Roster',        viewBox: '0 0 22 22.0001',   d: svgPaths.p383f7100  },
-  // Viz Lab — internal design lab, hidden from the product nav for portfolio
-  // { path: '/viz-lab',      label: 'Viz Lab',       viewBox: '0 0 20 22',        d: 'M7 2h6M8 2v6L4 16a2 2 0 001.8 2.9h8.4A2 2 0 0016 16l-4-8V2' },
-]
 
 export default function Sidenave() {
   const { pathname } = useLocation()
@@ -109,8 +93,7 @@ export default function Sidenave() {
         boxSizing: 'border-box',
       }}>
         {navItems.map(({ path, label, viewBox, d }) => {
-          // /loans is a Queue Monitor drill-down, so its nav item stays lit there.
-          const isActive = pathname === path || (path === '/queue-monitor' && pathname === '/loans')
+          const isActive = isActivePath(path, pathname)
           const strokeColor = isActive ? 'var(--brand)' : 'var(--text-tertiary)'
           return (
             <div key={path} style={{ position: 'relative', display: 'flex', justifyContent: 'center' }} className="nav-item-wrap">

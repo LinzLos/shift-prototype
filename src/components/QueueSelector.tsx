@@ -114,7 +114,7 @@ export default function QueueSelector() {
   }
 
   return (
-    <div ref={rootRef} style={{ position: 'relative', display: 'inline-flex' }}>
+    <div ref={rootRef} className="queue-select" style={{ position: 'relative', display: 'inline-flex' }}>
       <button
         ref={triggerRef}
         type="button"
@@ -141,7 +141,7 @@ export default function QueueSelector() {
           ref={popoverRef}
           role="listbox"
           aria-label="Queues by category"
-          className="filter-enter"
+          className="filter-enter queue-menu"
           style={{
             position: 'absolute', top: 'calc(100% + 8px)', left: 0,
             minWidth: 280, maxHeight: 400,

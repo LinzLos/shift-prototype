@@ -17,7 +17,7 @@ export default function LiveIndicator({
 }) {
   const [showTip, setShowTip] = useState(false)
   return (
-    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+    <div className="live-wrap" style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
       <div style={{
         display: 'flex',
         alignItems: 'center',
@@ -66,7 +66,7 @@ export default function LiveIndicator({
 
       {showTip && (
         <div
-          className="filter-enter"
+          className="filter-enter live-tip"
           style={{
             position: 'absolute',
             top: 'calc(100% + 8px)',

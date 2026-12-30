@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { getSourceQueues, rosterFor, type QueueHealth, type SourceQueue } from '../data/team'
 import { transfersInto, useQueueContext } from '../queueState'
 
@@ -198,7 +199,7 @@ function SummaryBar({ source, stagedCount, target, targetCurrent }: {
   ]
 
   return (
-    <div style={{ display: 'flex', width: '100%' }}>
+    <div className="modal-summary" style={{ display: 'flex', width: '100%' }}>
       {cells.map((s) => (
         <div
           key={s.label}
@@ -651,7 +652,13 @@ type RosterModalProps = {
   onApply: (count: number, source: string, names: string[]) => void
 }
 
-export default function RosterModal({ target = 'Refinance', onClose, onApply }: RosterModalProps) {
+// The dialog renders on the page body, outside the animated screen, so its
+// dimmed layer really covers the window and scrolls on its own on a phone.
+export default function RosterModal(props: RosterModalProps) {
+  return createPortal(<RosterModalBody {...props} />, document.body)
+}
+
+function RosterModalBody({ target = 'Refinance', onClose, onApply }: RosterModalProps) {
   const { reassignments } = useQueueContext()
   const sourceQueues = getSourceQueues(target, reassignments)
   // One headcount, ledger-applied: the target's derived roster minus anyone
@@ -668,7 +675,8 @@ export default function RosterModal({ target = 'Refinance', onClose, onApply }: 
   // Keyboard support for the dialog: Escape closes, Tab cycles inside it, and
   // focus starts on the dialog itself so keyboard users land in the modal.
   useEffect(() => {
-    dialogRef.current?.focus()
+    // Taking focus must not scroll: a dialog taller than a phone would open part-way down.
+    dialogRef.current?.focus({ preventScroll: true })
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         e.stopPropagation()
@@ -718,6 +726,7 @@ export default function RosterModal({ target = 'Refinance', onClose, onApply }: 
     return (
       <div
         onClick={onClose}
+        className="modal-overlay"
         style={{
           position: 'fixed', inset: 0,
           background: 'rgba(0,0,0,0.27)', backdropFilter: 'blur(3px)',
@@ -751,6 +760,7 @@ export default function RosterModal({ target = 'Refinance', onClose, onApply }: 
   return (
     <div
       onClick={onClose}
+      className="modal-overlay"
       style={{
         position: 'fixed', inset: 0,
         background: 'rgba(0,0,0,0.27)', backdropFilter: 'blur(3px)',
@@ -760,7 +770,7 @@ export default function RosterModal({ target = 'Refinance', onClose, onApply }: 
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="modal-enter"
+        className="modal-enter modal-dialog"
         role="dialog"
         aria-modal="true"
         aria-label={`Move specialists into ${target}`}
@@ -774,7 +784,7 @@ export default function RosterModal({ target = 'Refinance', onClose, onApply }: 
       >
         <SummaryBar source={source} stagedCount={staged.length} target={target} targetCurrent={currentNames.length} />
 
-        <div style={{ display: 'flex', gap: 16, alignItems: 'stretch' }}>
+        <div className="phone-stack" style={{ display: 'flex', gap: 16, alignItems: 'stretch' }}>
           <LeftPanel
             sourceQueues={sourceQueues}
             source={source}

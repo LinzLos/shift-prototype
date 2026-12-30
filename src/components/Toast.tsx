@@ -1,6 +1,8 @@
+import { createPortal } from 'react-dom'
 export default function Toast({ message, onDismiss }: { message: string; onDismiss: () => void }) {
-  return (
-    <div className="toast-enter" role="status" style={{
+  // Rendered on the page body so it sits at the bottom of the window, not the bottom of a long screen.
+  return createPortal(
+    <div className="toast-enter toast" role="status" style={{
       position: 'fixed',
       bottom: 32,
       left: '50%',
@@ -31,6 +33,7 @@ export default function Toast({ message, onDismiss }: { message: string; onDismi
           <path d="M2 2L8 8M8 2L2 8" stroke="rgba(255,255,255,0.5)" strokeWidth="1.4" strokeLinecap="round" />
         </svg>
       </button>
-    </div>
+    </div>,
+    document.body,
   )
 }

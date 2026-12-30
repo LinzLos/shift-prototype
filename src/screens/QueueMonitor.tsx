@@ -83,7 +83,7 @@ function HeaderBar({ queue, activeTab, onTabChange, customLabel, showDatePicker,
 }) {
   const risk = getRiskLine(queue)
   return (
-    <div style={{
+    <div className="screen-header" style={{
       background: css.surfacePage,
       border: `1px solid ${css.border}`,
       borderRadius: 10,
@@ -120,7 +120,8 @@ function HeaderBar({ queue, activeTab, onTabChange, customLabel, showDatePicker,
 
       <div style={{ position: 'relative', display: 'flex', height: 38 }} role="tablist" aria-label="Time range">
         {PERIOD_KEYS.map((tab, i) => {
-          const isActive = tab === activeTab
+          // While the date picker is open, Custom is the tab being chosen, so it is the one lit.
+          const isActive = showDatePicker ? tab === 'Custom' : tab === activeTab
           const isRTTab = tab === 'Real Time'
           const isFirst = i === 0
           const isLast = i === PERIOD_KEYS.length - 1
@@ -187,6 +188,8 @@ function CustomDatePicker({ onApply, onCancel }: { onApply: (from: string, to: s
     width: '100%', border: `1px solid ${css.border}`, borderRadius: 6,
     padding: '6px 8px', fontFamily: font.body, fontSize: 12,
     color: css.textPrimary, background: css.surface, outline: 'none',
+    // iOS gives date fields their own width; these keep them inside the box.
+    display: 'block', minWidth: 0, maxWidth: '100%', WebkitAppearance: 'none', appearance: 'none', minHeight: 30,
   }
   const labelStyle: React.CSSProperties = {
     fontFamily: font.body, fontSize: 9, fontWeight: 600,
@@ -939,12 +942,12 @@ export default function QueueMonitor() {
       {!isRealTime && <HistoricalBanner tab={customLabel ?? activeTab} />}
 
       {/* KPI row */}
-      <div style={{ display: 'flex', gap: 16 }}>
+      <div className="kpi-row" style={{ display: 'flex', gap: 16 }}>
         {period.kpis.map((c) => <KpiCard key={c.label} {...c} />)}
       </div>
 
       {/* Main row: left col (alerts + chart) | right col (capacity + rankings) */}
-      <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+      <div className="phone-stack" style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
         <div style={{ flex: 1 }}>
           <AlertsCard onReassign={pointToReassign} onRoster={() => navigate('/roster')} onLoans={() => navigate('/loans', { state: { queue, days: 5, label: '≤5 days to close', source: 'closing-risk alert', from: 'queue-monitor' } })} transferred={transferred} isRealTime={isRealTime} periodAlerts={period.alerts} chartData={period.chart} />
         </div>

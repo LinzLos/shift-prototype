@@ -32,7 +32,7 @@ const NOW_DAY_FRACTION = 0.92
 
 function HeaderBar() {
   return (
-    <div style={{
+    <div className="screen-header" style={{
       background: css.surfacePage,
       border: `1px solid ${css.border}`,
       borderRadius: 10,
@@ -279,6 +279,9 @@ function PerformanceTable({ rows, queue }: { rows: PerfRow[]; queue: string }) {
       borderRadius: 12,
       overflow: 'hidden',
     }}>
+      {/* On a small phone the table keeps a readable width and swipes sideways inside the card. */}
+      <div className="phone-scroll">
+      <div className="table-snug">
       {/* Table header row */}
       <div style={{
         display: 'flex',
@@ -342,6 +345,8 @@ function PerformanceTable({ rows, queue }: { rows: PerfRow[]; queue: string }) {
           Showing all {rows.length} specialists on {queue}
         </span>
       </div>
+      </div>
+      </div>
     </div>
   )
 }
@@ -383,7 +388,7 @@ export default function Performance() {
       <HeaderBar />
 
       {/* KPI Row */}
-      <div style={{ display: 'flex', gap: 12 }}>
+      <div className="kpi-row" style={{ display: 'flex', gap: 12 }}>
         <KpiCard
           label="Loans Completed"
           value={`${completedToday}`}
