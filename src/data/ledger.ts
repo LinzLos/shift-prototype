@@ -24,7 +24,15 @@ export function leftFrom(queue: string, moves: Move[]): string[] {
   return moves.filter((m) => m.from === queue && m.to !== queue).map((m) => m.name)
 }
 
-/** True when a queue has had anyone moved into it. */
-export function hasArrivals(queue: string, moves: Move[]): boolean {
-  return arrivalsTo(queue, moves).length > 0
+/** The queues that have had anyone moved into them. */
+export function queuesWithArrivals(moves: Move[]): string[] {
+  return [...new Set(moves.filter((m) => m.to !== m.from).map((m) => m.to))]
+}
+
+/** The ledger after moving `names` from `from` to `to`. A person has one move from a given queue; a new one replaces it. */
+export function withMoves(moves: Move[], names: string[], from: string, to: string): Move[] {
+  return [
+    ...moves.filter((m) => !(m.from === from && names.includes(m.name))),
+    ...names.map((name) => ({ name, from, to })),
+  ]
 }

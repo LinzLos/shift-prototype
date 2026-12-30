@@ -169,6 +169,43 @@ export function trainedElsewhereFor(queue: string): TeamMember[] {
   return picks
 }
 
+/**
+ * People trained for `queue` who could still be moved into it: the
+ * trained-elsewhere pool minus anyone already moved off their home queue.
+ * The Roster table's "more trained" rows and the move dialog both read this,
+ * so what the table lists and what the dialog offers cannot differ.
+ */
+export function availableFor(queue: string, moves: Move[]): TeamMember[] {
+  return trainedElsewhereFor(queue).filter((m) => !hasMoved(moves, m.assignedQueue, m.name))
+}
+
+/** One row of a queue's roster: the person, the queue they work on now, and whether they arrived this session. */
+export type RosterEntry = { member: TeamMember; nowOn: string; isNew: boolean }
+
+/**
+ * Everyone the Roster screen lists for `queue`, in three groups built from the
+ * shared functions above (never from the ledger directly):
+ *  1. who is on the queue now            (teamNow)
+ *  2. who is trained and still available (availableFor)
+ *  3. who was on it and has been moved away, shown with the queue they went to
+ */
+export function rosterNow(queue: string, moves: Move[]): RosterEntry[] {
+  const pool = trainedElsewhereFor(queue)
+  const onQueue = teamNow(queue, moves).flatMap((p): RosterEntry[] => {
+    // An arrival's own record (training, home queue) is their entry in the trained-elsewhere pool.
+    const member = p.member ?? pool.find((m) => m.name === p.name && m.assignedQueue === p.from)
+    return member ? [{ member, nowOn: queue, isNew: p.isNew }] : []
+  })
+  const listed = new Set(onQueue.map((e) => e.member.name))
+  const available = availableFor(queue, moves)
+    .filter((m) => !listed.has(m.name))
+    .map((m): RosterEntry => ({ member: m, nowOn: m.assignedQueue, isNew: false }))
+  const movedAway = rosterFor(queue)
+    .filter((m) => hasMoved(moves, queue, m.name))
+    .map((m): RosterEntry => ({ member: m, nowOn: whereNow(moves, queue, m.name), isNew: false }))
+  return [...onQueue, ...available, ...movedAway]
+}
+
 // ─── Reassign modal source queues ─────────────────────────────────────────────
 
 export type QueueHealth = 'healthy' | 'warning' | 'at-risk'
@@ -203,7 +240,7 @@ function sourceStatusFor(queue: string): { health: QueueHealth; capacityPct: num
  * already been moved (to anywhere).
  */
 export function getSourceQueues(target: string, moves: Move[]): SourceQueue[] {
-  const candidates = trainedElsewhereFor(target).filter((m) => !hasMoved(moves, m.assignedQueue, m.name))
+  const candidates = availableFor(target, moves)
   const byQueue = new Map<string, TeamMember[]>()
   for (const c of candidates) {
     const list = byQueue.get(c.assignedQueue) ?? []

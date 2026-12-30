@@ -68,7 +68,7 @@ export default function QueueSelector() {
   // button (the shared rule, see useDismiss).
   const close = useCallback(() => {
     setOpen(false)
-    triggerRef.current?.focus()
+    triggerRef.current?.focus({ preventScroll: true })   // never jump the page to the button
   }, [])
   useDismiss(rootRef, close, { enabled: open })
 

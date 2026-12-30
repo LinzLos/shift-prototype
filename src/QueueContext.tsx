@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { queues } from './data/queues'
 import type { SimCondition } from './data/simulation'
 import { QueueContext, type MonitorPrefs, type SimScenario } from './queueState'
-import type { Move } from './data/ledger'
+import { queuesWithArrivals, withMoves, type Move } from './data/ledger'
 
 export function QueueProvider({ children }: { children: React.ReactNode }) {
   const [selectedQueue, setSelectedQueue] = useState<string>('Refinance')
@@ -18,11 +18,7 @@ export function QueueProvider({ children }: { children: React.ReactNode }) {
     setFavorites(prev => prev.includes(queue) ? prev.filter(q => q !== queue) : [...prev, queue])
   }
   function applyTransfer(names: string[], source: string, target: string) {
-    setReassignments(prev => [
-      // A person has one move from a given queue; a new one replaces it.
-      ...prev.filter(m => !(m.from === source && names.includes(m.name))),
-      ...names.map(name => ({ name, from: source, to: target })),
-    ])
+    setReassignments(prev => withMoves(prev, names, source, target))
   }
   function setMonitorPrefs(queue: string, prefs: MonitorPrefs) {
     setMonitorPrefsState(prev => ({ ...prev, [queue]: prefs }))
@@ -37,7 +33,7 @@ export function QueueProvider({ children }: { children: React.ReactNode }) {
   // A queue counts as actioned once people have been moved into it or rules
   // have been applied to it. Derived here so no screen has to remember to mark it.
   const actioned = useMemo(() => [...new Set([
-    ...reassignments.filter(m => m.to !== m.from).map(m => m.to),
+    ...queuesWithArrivals(reassignments),
     ...Object.keys(appliedRules).filter(q => appliedRules[q].length > 0),
   ])], [reassignments, appliedRules])
 
