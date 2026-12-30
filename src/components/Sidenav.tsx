@@ -67,7 +67,7 @@ function ThemeToggle() {
   )
 }
 
-export default function Sidenave() {
+export default function Sidenav() {
   const { pathname } = useLocation()
 
   return (

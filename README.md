@@ -27,7 +27,7 @@ Six connected views, sharing one queue state:
 
 ## Built with
 
-- **[Tiny Wire](https://linzlos.github.io/tiny-wire/)** ([source](https://github.com/LinzLos/tiny-wire)) — the design system this is built on; tokens, type, and components come from it. Includes full light/dark theming with a persisted toggle.
+- **[Tiny Wire](https://linzlos.github.io/tiny-wire/)** ([source](https://github.com/LinzLos/tiny-wire)) — the design system this is built on; tokens and type come from it. The components are the prototype's own, written against those tokens. Includes full light/dark theming with a persisted toggle.
 - **React 19** + **TypeScript** + **Vite** + **React Router** + **Tailwind CSS v4**.
 - Deployed on **Netlify** with SPA routing fallback.
 

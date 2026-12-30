@@ -7,3 +7,18 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# Security headers for every page.
+# - Scripts: only this site's own files, plus the one small script in index.html
+#   that sets dark mode before the page paints. That script is allowed by its
+#   hash, so if it is ever edited the hash below must be recalculated.
+# - Styles and fonts: this site and Google Fonts (which Tiny Wire loads).
+# - frame-ancestors: who may show this site inside a frame. The portfolio
+#   (zunigo.net), its Vercel previews and local development.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-wyaO3LpBMsD2IQUTPJy6ZSi8EIK/r0/lxeC6lRZHBZ0='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self' https://zunigo.net https://www.zunigo.net https://*.vercel.app http://localhost:*; base-uri 'self'; form-action 'self'; object-src 'none'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
